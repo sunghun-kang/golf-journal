@@ -162,7 +162,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.35</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.36</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -338,6 +338,7 @@ const EMBEDDED = {"_v":DATA_VERSION,"title":"내 자산 한눈에 보기","accou
 ]};
 // ▲▲ 관리자 관리 데이터 끝 ▲▲
 let PORT = {title:"내 자산 한눈에 보기", accounts:[]};
+let FX_STALE = false;
 let QUOTES = {}, FX = 0, VIEW = "acct", EDITING = false, timer = null;
 let SORT = {key:"val", dir:-1}; // 기본: 평가액 내림차순 (key="" → 원래 순서, dir 1=오름 -1=내림)
 let FILTER = {side:"", thr:0}; // side: "" | "gain" | "loss" ; thr: 0 | ±10/20/30 (손익률 %)
@@ -456,7 +457,11 @@ function renderHero(){
   const b=$("#banner");
   if(msgs.length){b.className="banner warn";b.textContent="⚠ "+msgs.join("  ");}else b.className="banner";
 }
-function badge(source,fxOk){ if(source==="error")return `<span class="pill err">조회실패</span>`; if(!fxOk)return `<span class="pill err">환율?</span>`; return ""; }
+function badge(source,fxOk,q){ if(source==="error")return `<span class="pill err">조회실패</span>`; if(!fxOk)return `<span class="pill err">환율?</span>`;
+  if(q&&(q.stale||source==="snapshot")){ const d=q.t?new Date(q.t):null;
+    const when=d?((d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")):"예전";
+    return `<span class="pill err" title="이번에 시세를 못 받아 예전 값으로 계산">옛 시세 ${when}</span>`; }
+  return ""; }
 function renderSummary(){
   const el=$("#acctSummary"); if(!el) return;
   if(!PORT.accounts.length){ el.innerHTML=""; return; }
@@ -500,7 +505,7 @@ function renderAcct(){
       const pr=c.pnlKRW===0?"":`<span class="${cls(c.pnlKRW)}">${pctn(c.pnlPct)}</span>`;
       const pa=c.pnlKRW===0?"":`<span class="${cls(c.pnlKRW)}">${signWon(c.pnlKRW)}</span>`;
       return `<tr>
-        <td class="nm"><div class="t" title="${esc(h.name||h.symbol)}">${esc(shortName(h.name||h.symbol))}${badge(c.source,c.fxOk)}</div><div class="c">${sub}</div></td>
+        <td class="nm"><div class="t" title="${esc(h.name||h.symbol)}">${esc(shortName(h.name||h.symbol))}${badge(c.source,c.fxOk,c.q)}</div><div class="c">${sub}</div></td>
         <td>${curCell}</td><td>${buy}</td>
         <td class="b">${won(c.valKRW)}</td>
         <td>${pr}</td><td>${c.dayKRW===0?"0":`<span class="${cls(c.dayKRW)}">${signWon(c.dayKRW)}</span>`}</td><td class="b">${pa}</td>
@@ -519,7 +524,7 @@ function renderSym(){
   const map={};
   PORT.accounts.forEach(a=>(a.holdings||[]).forEach(h=>{
     const c=calc(h), k=h.symbol||("고정:"+(h.name||""));
-    if(!map[k]) map[k]={name:h.name,symbol:h.symbol||"",qty:0,val:0,cost:0,day:0,price:c.price,cur:c.cur,changePct:c.changePct,source:c.source,fxOk:c.fxOk,fixed:c.fixed,kind:c.kind,accts:[]};
+    if(!map[k]) map[k]={name:h.name,symbol:h.symbol||"",qty:0,val:0,cost:0,day:0,price:c.price,cur:c.cur,changePct:c.changePct,source:c.source,q:c.q,fxOk:c.fxOk,fixed:c.fixed,kind:c.kind,accts:[]};
     const m=map[k]; m.qty+=c.qty; m.val+=c.valKRW; m.cost+=c.costKRW; m.day+=c.dayKRW; m.accts.push(a.name);
   }));
   let arr=Object.values(map).filter(m=>passFilter(m.cost?((m.val-m.cost)/m.cost*100):0)); const tot=arr.reduce((s,m)=>s+m.val,0)||1;
@@ -539,7 +544,7 @@ function renderSym(){
     const pr=pnl===0?"":`<span class="${cls(pnl)}">${pctn(pnlPct)}</span>`;
     const pa=pnl===0?"":`<span class="${cls(pnl)}">${signWon(pnl)}</span>`;
     return `<tr>
-      <td class="nm"><div class="t" title="${esc(m.name||m.symbol)}">${esc(shortName(m.name||m.symbol))}${badge(m.source,m.fxOk)}</div><div class="c">${sub}</div></td>
+      <td class="nm"><div class="t" title="${esc(m.name||m.symbol)}">${esc(shortName(m.name||m.symbol))}${badge(m.source,m.fxOk,m.q)}</div><div class="c">${sub}</div></td>
       <td>${curCell}</td><td>${buy}</td>
       <td class="b">${won(m.val)}</td>
       <td>${pr}</td><td>${m.day===0?"0":`<span class="${cls(m.day)}">${signWon(m.day)}</span>`}</td><td class="b">${pa}</td>
@@ -571,15 +576,15 @@ function allSymbols(){ const set=new Set(); PORT.accounts.forEach(a=>(a.holdings
 
 // ---------- 시세(폰에서 직접 조회) ----------
 // 여러 CORS 프록시를 순서대로 시도(한 곳이 막혀도 다음 프록시로 폴백)
+// 26-12-03 실측: corsproxy.io 는 이제 API 키 없으면 401(거절) → 뺌. allorigins 6초·codetabs 자주 시간초과.
 const PROXIES = [
   u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u),
-  u=>"https://corsproxy.io/?url="+encodeURIComponent(u),
   u=>"https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(u),
 ];
 async function jget(url){
   let lastErr;
   for(const mk of PROXIES){
-    const ac=new AbortController(); const to=setTimeout(()=>ac.abort(),8000);
+    const ac=new AbortController(); const to=setTimeout(()=>ac.abort(),7000);
     try{ const r=await fetch(mk(url),{cache:"no-store",signal:ac.signal}); if(!r.ok) throw new Error("http"+r.status);
       const t=await r.text(); if(!t) throw new Error("empty"); return JSON.parse(t); }
     catch(e){ lastErr=e; }
@@ -588,6 +593,21 @@ async function jget(url){
   throw lastErr||new Error("proxyfail");
 }
 const numf=v=>{ if(v==null||v==="") return 0; const n=parseFloat(String(v).replace(/,/g,"")); return isFinite(n)?n:0; };
+// 네이버 실시간 응답 한 줄 읽기 — 옛 꼴(cd·nv·sv·cv·cr·rf)과 새 꼴(itemCode·closePrice·compareToPreviousClosePrice(부호 있음)·fluctuationsRatio) 둘 다
+// 26-12-03: 응답이 새 꼴로 바뀌어 옛 코드(cd)로는 종목 번호를 못 찾음 → 묶음 조회가 늘 0건 → 종목마다 개별 재조회(느림) · 실패분은 옛 값(금액 틀림)
+function parseNaverRow(d){
+  const num=(...k)=>{for(const x of k){const v=d[x];if(v!=null&&v!=="")return numf(v);}return 0;};
+  const code=String(d.itemCode||d.cd||d.symbolCode||"").toUpperCase();
+  const price=num("closePriceRaw","closePrice","nv","now");
+  let prev=num("sv","prev","prevClosePrice");
+  let change=num("compareToPreviousClosePriceRaw","compareToPreviousClosePrice","cv","change");
+  let cr=num("fluctuationsRatioRaw","fluctuationsRatio","cr","changeRate");
+  const dir=String((d.compareToPreviousPrice&&d.compareToPreviousPrice.code)||d.rf||d.risefall||"3");
+  if(dir==="4"||dir==="5"){ change=-Math.abs(change); cr=-Math.abs(cr); }
+  if(!prev&&price&&change) prev=price-change;
+  if(price&&!change&&prev){ change=price-prev; cr=prev?change/prev*100:0; }
+  return {code,price,prevClose:prev,change,changePct:cr,currency:"KRW",source:"naver",t:Date.now()};
+}
 async function qKR(sym){
   const code=(sym||"").toUpperCase().replace(/\.(KS|KQ)$/,"");
   let price=0,prev=0,change=0,cr=0;
@@ -596,9 +616,7 @@ async function qKR(sym){
     const raw=await jget("https://polling.finance.naver.com/api/realtime/domestic/stock/"+code);
     let datas=raw.datas||(raw.result&&raw.result.areas&&raw.result.areas[0]&&raw.result.areas[0].datas);
     if(datas&&datas.length){
-      const d=datas[0], num=(...k)=>{for(const x of k){const v=d[x];if(v!=null&&v!=="")return numf(v);}return 0;};
-      price=num("nv","now","closePrice"); prev=num("sv","prev","prevClosePrice"); change=num("cv","change"); cr=num("cr","changeRate");
-      const rf=String(d.rf||d.risefall||"3"); if(change&&(rf==="4"||rf==="5")){change=-Math.abs(change);cr=-Math.abs(cr);}
+      const r=parseNaverRow(datas[0]); price=r.price; prev=r.prevClose; change=r.change; cr=r.changePct;
     }
   }catch(e){}
   if(price&&!change&&prev){change=price-prev;cr=prev?change/prev*100:0;} // 폴링 전일종가로 전일대비 계산
@@ -618,7 +636,7 @@ async function qKR(sym){
   if(!prev&&price&&change) prev=price-change;
   if(price&&!change&&prev){change=price-prev;cr=prev?change/prev*100:0;}
   if(!price) throw new Error("noprice");
-  return {price,prevClose:prev,change,changePct:cr,currency:"KRW",source:"naver"};
+  return {price,prevClose:prev,change,changePct:cr,currency:"KRW",source:"naver",t:Date.now()};
 }
 // 국내 전일대비만 네이버 모바일에서 보강(가격은 안 건드림)
 async function qKRchange(code){
@@ -649,29 +667,37 @@ async function qUS(sym){
   const res=raw.chart&&raw.chart.result&&raw.chart.result[0]; if(!res) throw new Error("nores");
   const m=res.meta, price=m.regularMarketPrice, prev=m.chartPreviousClose||m.previousClose||price;
   if(!price) throw new Error("noprice");
-  return {price,prevClose:prev,change:price-prev,changePct:prev?(price-prev)/prev*100:0,currency:m.currency||"USD",source:"yahoo"};
+  return {price,prevClose:prev,change:price-prev,changePct:prev?(price-prev)/prev*100:0,currency:m.currency||"USD",source:"yahoo",t:Date.now()};
+}
+// 환율: 중계 없이 폰에서 바로 받는 곳(CORS 허용) 먼저 — 26-12-03 실측 open.er-api·frankfurter 1.5초 안 · 야후(중계)는 거의 실패
+async function qFX(){
+  const direct=[
+    ["https://open.er-api.com/v6/latest/USD", j=>j&&j.rates&&j.rates.KRW],
+    ["https://api.frankfurter.app/latest?from=USD&to=KRW", j=>j&&j.rates&&j.rates.KRW],
+  ];
+  for(const [u,pick] of direct){
+    const ac=new AbortController(); const to=setTimeout(()=>ac.abort(),5000);
+    try{ const r=await fetch(u,{cache:"no-store",signal:ac.signal}); if(r.ok){ const v=numf(pick(await r.json())); if(v>500) return v; } }catch(e){}
+    finally{ clearTimeout(to); }
+  }
+  return (await qUS("USDKRW=X")).price||0;
 }
 function snapQuote(s){ const p=SNAP[s]; if(p==null) return null;
   return {symbol:s,price:p,prevClose:p,change:0,changePct:0,currency:isDom(s)?"KRW":"USD",source:"snapshot"}; }
 // 국내 종목을 콤마로 묶어 한 번에 조회(개별 40회 → 1~2회) → 프록시 rate-limit 회피
 async function qKRbatch(codes){
   const out={};
-  for(let i=0;i<codes.length;i+=30){
-    const grp=codes.slice(i,i+30);
+  const grps=[]; for(let i=0;i<codes.length;i+=30) grps.push(codes.slice(i,i+30));
+  await Promise.all(grps.map(async grp=>{   // 묶음끼리 동시에(26-12-03: 차례로 하면 실패 때 묶음 수만큼 기다림)
     try{
       const raw=await jget("https://polling.finance.naver.com/api/realtime/domestic/stock/"+grp.join(","));
       let datas=raw.datas||(raw.result&&raw.result.areas&&raw.result.areas[0]&&raw.result.areas[0].datas)||[];
       for(const d of datas){
-        const code=String(d.cd||"").toUpperCase(); if(!code) continue;
-        const num=(...k)=>{for(const x of k){const v=d[x];if(v!=null&&v!=="")return numf(v);}return 0;};
-        let price=num("nv","now","closePrice"), prev=num("sv","prev","prevClosePrice"), change=num("cv","change"), cr=num("cr","changeRate");
-        const rf=String(d.rf||"3"); if(change&&(rf==="4"||rf==="5")){change=-Math.abs(change);cr=-Math.abs(cr);}
-        if(!prev&&price&&change) prev=price-change;
-        if(price&&!change&&prev){change=price-prev;cr=prev?change/prev*100:0;}
-        if(price) out[code]={price,prevClose:prev,change,changePct:cr,currency:"KRW",source:"naver"};
+        const r=parseNaverRow(d); if(!r.code||!r.price) continue;
+        const code=r.code; delete r.code; out[code]=r;
       }
     }catch(e){}
-  }
+  }));
   return out;
 }
 async function loadQuotes(){
@@ -680,33 +706,45 @@ async function loadQuotes(){
   const cache=(()=>{try{return JSON.parse(localStorage.getItem(CACHE_KEY)||"null");}catch(e){return null;}})();
   const fallback=s=>(cache&&cache.QUOTES&&cache.QUOTES[s]) || snapQuote(s) || {symbol:s,price:0,prevClose:0,change:0,changePct:0,currency:isDom(s)?"KRW":"USD",source:"error"};
   const dom=syms.filter(isDom), us=syms.filter(s=>!isDom(s));
-  const out={...QUOTES}; let okCount=0;   // 시드(캐시/스냅)에서 시작 → 도착하는 것만 덮어씀
+  // 시드(캐시/스냅)에서 시작 → 도착하는 것만 덮어씀. 이번에 못 받은 것은 stale(옛 시세) 표시가 남는다(26-12-03)
+  const cT=(cache&&cache.t)||0;
+  const out={}; Object.keys(QUOTES).forEach(s=>{ const q=QUOTES[s]; out[s]=q.source==="error"?q:{...q,stale:true,t:q.t||cT}; });
+  let okCount=0;
   let _lp=0,_pt=null;
   const paint=()=>{ QUOTES={...out}; var now=Date.now();
     if(now-_lp>500){ _lp=now; try{render();}catch(e){} }
     else { clearTimeout(_pt); _pt=setTimeout(function(){_lp=Date.now(); try{render();}catch(e){}},500); } };
+  // 0) 해외 첫 종목은 국내와 동시에 물어 둔다(중계가 죽었는지 빨리 알기)
+  const usProbe=us.length?qUS(us[0]).then(q=>q,()=>null):Promise.resolve(null);
   // 1) 국내: 묶음 조회
   const kr=await qKRbatch(dom.map(s=>s.toUpperCase().replace(/\.(KS|KQ)$/,"")));
   dom.forEach(s=>{ const c=s.toUpperCase().replace(/\.(KS|KQ)$/,""); if(kr[c]){ out[s]={...kr[c],symbol:s}; okCount++; } });
   paint();   // 국내 시세 도착 → 즉시 표시
-  // 2) 국내 실패분만 개별 재시도
-  const miss=dom.filter(s=>!kr[s.toUpperCase().replace(/\.(KS|KQ)$/,"")]);
+  // 2) 국내 실패분만 개별 재시도 — 단, 묶음이 통째로 0건이면 중계가 죽은 것이라 재시도도 다 실패(26-12-03 실측 100초 넘게 헛수고) → 건너뜀
+  const krDead=dom.length>0 && !Object.keys(kr).length;
+  const miss=krDead?[]:dom.filter(s=>!kr[s.toUpperCase().replace(/\.(KS|KQ)$/,"")]);
   await Promise.all(miss.map(async s=>{ try{ const q=await qKR(s); q.symbol=s; out[s]=q; okCount++; }catch(e){ if(!out[s]||out[s].source==="error") out[s]=fallback(s); } }));
   paint();
-  // 3) 해외: 개별(야후) — 하나씩 도착할 때마다 갱신
-  await Promise.all(us.map(async s=>{ try{ const q=await qUS(s); q.symbol=s; out[s]=q; okCount++; paint(); }catch(e){ if(!out[s]||out[s].source==="error") out[s]=fallback(s); } }));
+  // 3) 해외: 개별(야후) — 하나씩 도착할 때마다 갱신. 첫 종목을 먼저 물어 실패하면 나머지는 건너뜀(중계 죽음)
+  let usDead=false;
+  if(us.length){ const q=await usProbe; if(q){ q.symbol=us[0]; out[us[0]]=q; okCount++; paint(); } else usDead=true; }
+  await Promise.all((usDead?[]:us.slice(1)).map(async s=>{ try{ const q=await qUS(s); q.symbol=s; out[s]=q; okCount++; paint(); }catch(e){ if(!out[s]||out[s].source==="error") out[s]=fallback(s); } }));
   // 4) 국내 전일대비(어제대비)가 0인 종목만 보강 — 가격은 유지(야후 우선, 실패해도 안전)
-  const needCh=dom.filter(s=>out[s]&&out[s].price&&!out[s].change);
+  const needCh=krDead?[]:dom.filter(s=>out[s]&&out[s].price&&!out[s].change&&!out[s].stale);
   await Promise.all(needCh.map(async s=>{ const c=s.toUpperCase().replace(/\.(KS|KQ)$/,"");
     try{ const ch=await qKRdayChange(c); if(ch.change){ out[s].change=ch.change; out[s].changePct=ch.changePct; out[s].prevClose=out[s].price-ch.change; } }catch(e){} }));
-  let fx=0; try{ fx=(await qUS("USDKRW=X")).price||0; }catch(e){ fx=(cache&&cache.FX)||SNAP_FX; }
+  let fx=0; try{ fx=await qFX(); }catch(e){}
+  FX_STALE=!fx; if(!fx) fx=(cache&&cache.FX)||SNAP_FX;
   QUOTES=out; FX=fx||SNAP_FX;
-  try{ localStorage.setItem(CACHE_KEY, JSON.stringify({QUOTES,FX,t:Date.now()})); }catch(e){}
+  // 캐시에는 옛 표시를 떼고 각자 받은 시각(t)만 남긴다
+  try{ const save={}; Object.keys(out).forEach(s=>{ const q={...out[s]}; delete q.stale; save[s]=q; });
+    localStorage.setItem(CACHE_KEY, JSON.stringify({QUOTES:save,FX,t:Date.now()})); }catch(e){}
   return okCount;
 }
 async function refresh(){
   try{ await loadQuotes(); render();
-    $("#updated").textContent="업데이트 "+new Date().toLocaleTimeString("ko-KR");
+    const _all=Object.values(QUOTES).filter(q=>q.source!=="fixed"), _old=_all.filter(q=>q.stale||q.source==="snapshot"||q.source==="error").length;
+    $("#updated").textContent="업데이트 "+new Date().toLocaleTimeString("ko-KR")+(_old?" · 옛 시세 "+_old+"/"+_all.length+"종목":"")+(FX_STALE?" · 환율 옛 값":"");
     try{ recordDailyTotal(); }catch(e){}   // 그날 총액 자동 기록(차트용)
   }catch(e){ $("#updated").textContent="오류: "+e.message; }
 }
