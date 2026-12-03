@@ -187,7 +187,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.36 · 26-11-25</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.37 · 26-12-03</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -362,6 +362,9 @@ function loadFromServer() {
         showSyncStatus('불러오는중... '+total+'개'+(skipped?(' (건너뜀 '+skipped+')'):''));
         // (주의) 페이지마다 render()로 전체 목록을 다시 그리면, 이미지 많은 기록이 쌓인 지금은
         // 수십 번 반복되며 브라우저가 버벅여 버튼이 안 눌리는 것처럼 보임 → 끝나고 한 번만 그림
+        // 단, 처음 받는 기기(로컬 0개)는 몇 분 동안 빈 목록 + 「검색 결과 없음」이라 검색어가 걸린 줄 앎(26-12-03 이사님)
+        // → 받는 동안엔 3초에 한 번만 다시 그림
+        if(rows.length && Date.now()-(window._lastLoadDraw||0)>3000){ window._lastLoadDraw=Date.now(); try{ render(); }catch(e){} }
         if(rows.length===PAGE){ offset+=PAGE; return loadPage(0, pageCount+1); }
       })
       .catch(function(e){
@@ -1478,7 +1481,12 @@ function render(){
     }
     html+=cardHtml(r, i);
   });
-  document.getElementById('list').innerHTML=html||'<div style="padding:40px;color:#aaa">검색 결과 없음</div>';
+  // 빈 목록이면 까닭을 말함 (26-12-03 이사님: 「검색에 아무것도 없는데 이전 검색 키워드로 찾는 듯」)
+  var _empty = _syncBusy && !data.length ? '⏳ 서버에서 기록 받는 중… 잠시만요'
+    : q ? ('「'+esc(q)+'」 검색 결과 없음')
+    : _syncBusy ? '⏳ 서버에서 기록 받는 중… (지금까지 '+data.length+'개)'
+    : '선택한 구분에 해당하는 기록이 없어요 — 위 「전체」를 눌러 보세요';
+  document.getElementById('list').innerHTML=html||'<div style="padding:40px;color:#aaa">'+_empty+'</div>';
   document.getElementById('cnt').textContent=(matched.length<data.length?matched.length+'/'+data.length:''+data.length)+'개';
 }
 
