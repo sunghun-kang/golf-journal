@@ -162,7 +162,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.36</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.37</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -338,7 +338,7 @@ const EMBEDDED = {"_v":DATA_VERSION,"title":"내 자산 한눈에 보기","accou
 ]};
 // ▲▲ 관리자 관리 데이터 끝 ▲▲
 let PORT = {title:"내 자산 한눈에 보기", accounts:[]};
-let FX_STALE = false;
+let FX_STALE = false, RELAY_T = 0;
 let QUOTES = {}, FX = 0, VIEW = "acct", EDITING = false, timer = null;
 let SORT = {key:"val", dir:-1}; // 기본: 평가액 내림차순 (key="" → 원래 순서, dir 1=오름 -1=내림)
 let FILTER = {side:"", thr:0}; // side: "" | "gain" | "loss" ; thr: 0 | ±10/20/30 (손익률 %)
@@ -705,7 +705,7 @@ async function loadQuotes(){
   $("#updated").innerHTML='시세 조회 중 <span class="spin"></span>';
   const cache=(()=>{try{return JSON.parse(localStorage.getItem(CACHE_KEY)||"null");}catch(e){return null;}})();
   const fallback=s=>(cache&&cache.QUOTES&&cache.QUOTES[s]) || snapQuote(s) || {symbol:s,price:0,prevClose:0,change:0,changePct:0,currency:isDom(s)?"KRW":"USD",source:"error"};
-  const dom=syms.filter(isDom), us=syms.filter(s=>!isDom(s));
+  let dom=syms.filter(isDom), us=syms.filter(s=>!isDom(s));
   // 시드(캐시/스냅)에서 시작 → 도착하는 것만 덮어씀. 이번에 못 받은 것은 stale(옛 시세) 표시가 남는다(26-12-03)
   const cT=(cache&&cache.t)||0;
   const out={}; Object.keys(QUOTES).forEach(s=>{ const q=QUOTES[s]; out[s]=q.source==="error"?q:{...q,stale:true,t:q.t||cT}; });
@@ -714,6 +714,20 @@ async function loadQuotes(){
   const paint=()=>{ QUOTES={...out}; var now=Date.now();
     if(now-_lp>500){ _lp=now; try{render();}catch(e){} }
     else { clearTimeout(_pt); _pt=setTimeout(function(){_lp=Date.now(); try{render();}catch(e){}},500); } };
+  // R) 내 중계(GitHub 자동 작업이 15분마다 네이버·야후 → Supabase __asset_quotes__) 를 제일 먼저 — 1초 안(26-12-04)
+  //    받은 종목은 아래 무료 중계 조회에서 뺀다. 평일(UTC)에 45분 넘게 묵었으면 「옛 시세」 로 표시
+  let relayFx=0; RELAY_T=0;
+  try{
+    const rd=await Promise.race([sbGet("__asset_quotes__"), new Promise(r=>setTimeout(()=>r(null),6000))]);
+    if(rd && rd.quotes){
+      RELAY_T=rd.t||0;
+      const wd=new Date().getUTCDay(), old=(Date.now()-RELAY_T)>45*60000 && wd>=1 && wd<=5;
+      syms.forEach(s=>{ const q=rd.quotes[s]; if(q&&q.price){ out[s]={...q,symbol:s,t:RELAY_T,relay:true}; if(old) out[s].stale=true; else okCount++; } });
+      if(rd.fx>500 && !old) relayFx=rd.fx;
+      if(!old){ dom=dom.filter(s=>!(rd.quotes[s]&&rd.quotes[s].price)); us=us.filter(s=>!(rd.quotes[s]&&rd.quotes[s].price)); }
+      paint();
+    }
+  }catch(e){}
   // 0) 해외 첫 종목은 국내와 동시에 물어 둔다(중계가 죽었는지 빨리 알기)
   const usProbe=us.length?qUS(us[0]).then(q=>q,()=>null):Promise.resolve(null);
   // 1) 국내: 묶음 조회
@@ -733,7 +747,7 @@ async function loadQuotes(){
   const needCh=krDead?[]:dom.filter(s=>out[s]&&out[s].price&&!out[s].change&&!out[s].stale);
   await Promise.all(needCh.map(async s=>{ const c=s.toUpperCase().replace(/\.(KS|KQ)$/,"");
     try{ const ch=await qKRdayChange(c); if(ch.change){ out[s].change=ch.change; out[s].changePct=ch.changePct; out[s].prevClose=out[s].price-ch.change; } }catch(e){} }));
-  let fx=0; try{ fx=await qFX(); }catch(e){}
+  let fx=relayFx; if(!fx){ try{ fx=await qFX(); }catch(e){} }
   FX_STALE=!fx; if(!fx) fx=(cache&&cache.FX)||SNAP_FX;
   QUOTES=out; FX=fx||SNAP_FX;
   // 캐시에는 옛 표시를 떼고 각자 받은 시각(t)만 남긴다
@@ -744,7 +758,7 @@ async function loadQuotes(){
 async function refresh(){
   try{ await loadQuotes(); render();
     const _all=Object.values(QUOTES).filter(q=>q.source!=="fixed"), _old=_all.filter(q=>q.stale||q.source==="snapshot"||q.source==="error").length;
-    $("#updated").textContent="업데이트 "+new Date().toLocaleTimeString("ko-KR")+(_old?" · 옛 시세 "+_old+"/"+_all.length+"종목":"")+(FX_STALE?" · 환율 옛 값":"");
+    $("#updated").textContent="업데이트 "+new Date().toLocaleTimeString("ko-KR")+(_old?" · 옛 시세 "+_old+"/"+_all.length+"종목":"")+(FX_STALE?" · 환율 옛 값":"")+(RELAY_T?" · 시세 "+new Date(RELAY_T).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" 기준":"");
     try{ recordDailyTotal(); }catch(e){}   // 그날 총액 자동 기록(차트용)
   }catch(e){ $("#updated").textContent="오류: "+e.message; }
 }
