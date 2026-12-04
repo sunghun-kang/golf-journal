@@ -162,7 +162,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.37</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.39</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -338,7 +338,7 @@ const EMBEDDED = {"_v":DATA_VERSION,"title":"내 자산 한눈에 보기","accou
 ]};
 // ▲▲ 관리자 관리 데이터 끝 ▲▲
 let PORT = {title:"내 자산 한눈에 보기", accounts:[]};
-let FX_STALE = false, RELAY_T = 0;
+let FX_STALE = false, RELAY_T = 0, CHART_X = {};
 let QUOTES = {}, FX = 0, VIEW = "acct", EDITING = false, timer = null;
 let SORT = {key:"val", dir:-1}; // 기본: 평가액 내림차순 (key="" → 원래 순서, dir 1=오름 -1=내림)
 let FILTER = {side:"", thr:0}; // side: "" | "gain" | "loss" ; thr: 0 | ±10/20/30 (손익률 %)
@@ -870,14 +870,27 @@ function chartAddDate(){
   dp.onchange=function(){
     const d=dp.value; if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
     const h=loadHist(); if(!h.find(x=>x.d===d)){ h.push({d:d}); h.sort((a,b)=>a.d.localeCompare(b.d)); saveHist(h); }
-    showChart();
+    showChart(); chartScrollToDate(d);
   };
   try{ dp.showPicker(); }catch(e){ dp.focus(); dp.click(); } // 달력 팝업
 }
 function chartAddDateFromInput(el){        // 보이는 날짜입력 → 그 날짜 빈 칸 추가(미래도 빈 칸은 허용)
   var d=(el.value||"").trim(); if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
   const h=loadHist(); if(!h.find(x=>x.d===d)){ h.push({d:d}); h.sort((a,b)=>a.d.localeCompare(b.d)); saveHist(h); }
-  el.value=""; showChart(); setTimeout(chartScrollToWeek,60);
+  el.value=""; showChart(); chartScrollToDate(d);
+}
+// 고른 날짜 칸으로 가서 2초 동안 노랗게(26-12-04 이사님 「달력에서 날짜 선택해도 표시가 안 돼」:
+// 칸은 생기는데 「금주」로 넘어가 화면 밖에 있었음)
+function chartScrollToDate(d){
+  setTimeout(function(){
+    const sc=document.getElementById("chartScroll"); if(!sc) return;
+    const th=sc.querySelector('th[data-d="'+d+'"]'); if(!th) return;
+    sc.scrollLeft=Math.max(0, th.offsetLeft - sc.clientWidth*0.4);
+    const g=document.getElementById("chartGraph"); if(g && CHART_X[d]!=null) setTimeout(function(){ g.scrollLeft=Math.max(0, CHART_X[d]-g.clientWidth*0.5); },60);
+    const col=[].slice.call(sc.querySelectorAll('[data-d="'+d+'"]')).map(function(x){ return x.tagName==="INPUT"?x.parentNode:x; });
+    col.forEach(function(x){ x.style.background="#fff3a0"; });
+    setTimeout(function(){ col.forEach(function(x){ x.style.background=""; }); }, 2000);
+  },60);
 }
 function chartDelDate(d){ if(!confirm(d+" 날짜 기록을 지울까요?")) return; const h=loadHist().filter(x=>x.d!==d); saveHist(h); showChart(); }
 function showChart(){
@@ -931,7 +944,8 @@ function showChart(){
     chartScrollToWeek();
     $("#chartModal").classList.add("on"); return;
   }
-  const W=Math.max(560, Math.min(960, h.length*24)), H=300, PL=64, PR=14, PT=16, PB=40;
+  // 26-12-04 「그래프 스크롤도 안 돼」: 전엔 width=100% 로 화면 폭에 눌려 넘길 수 없었음 → 점 사이 28px 고정 + 옆으로 넘김
+  const W=Math.max(560, h.length*28), H=300, PL=64, PR=14, PT=16, PB=40;
   const mn=Math.min(...allv), mx=Math.max(...allv), rng=(mx-mn)||1;
   const x=i=> PL + (W-PL-PR)*(h.length===1?0:i/(h.length-1));
   const y=v=> PT + (H-PT-PB)*(1-(v-mn)/rng);
@@ -939,7 +953,7 @@ function showChart(){
   for(let g=0;g<=4;g++){ const gy=PT+(H-PT-PB)*g/4, gv=mx-(rng)*g/4;
     grid+='<line x1="'+PL+'" y1="'+gy+'" x2="'+(W-PR)+'" y2="'+gy+'" stroke="var(--line)" stroke-width="1"/>'
         +'<text x="'+(PL-6)+'" y="'+(gy+3)+'" text-anchor="end" font-size="10" fill="var(--sub)">'+fmtShortWon(gv)+'</text>'; }
-  const xl=[0, Math.floor((h.length-1)/2), h.length-1];
+  const xl=[]; const xstep=Math.max(1, Math.round(h.length/Math.max(3, Math.floor(W/90)))); for(let i=0;i<h.length;i+=xstep) xl.push(i); if(xl[xl.length-1]!==h.length-1) xl.push(h.length-1);
   let xlab=""; xl.forEach(i=>{ xlab+='<text x="'+x(i)+'" y="'+(H-PB+16)+'" text-anchor="middle" font-size="10" fill="var(--sub)">'+h[i].d.slice(2)+'</text>'; });
   let lines="";
   present.forEach(function(s){
@@ -948,13 +962,16 @@ function showChart(){
     // 마지막 점
     for(let i=h.length-1;i>=0;i--){ if(h[i][s.k]!=null){ lines+='<circle cx="'+x(i)+'" cy="'+y(h[i][s.k])+'" r="3.2" fill="'+s.col+'"/>'; break; } }
   });
-  const svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:'+W+'px;display:block">'+grid+lines+xlab+'</svg>';
+  const svg='<div id="chartGraph" style="overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;border:1px solid var(--line);border-radius:8px">'
+    +'<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" style="display:block">'+grid+lines+xlab+'</svg></div>';
   // 범례 + 현재값
   let legend='<div style="display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 8px">';
   present.forEach(function(s){ let lastV=null; for(let i=h.length-1;i>=0;i--){ if(h[i][s.k]!=null){ lastV=h[i][s.k]; break; } }
     legend+='<span style="font-size:12px;font-weight:700;color:var(--ink)"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:'+s.col+';margin-right:4px;vertical-align:middle"></span>'+s.label+' '+fmtShortWon(lastV)+'</span>'; });
   legend+='</div>';
   box.innerHTML=inp+legend+svg;
+  CHART_X={}; h.forEach(function(p,i){ CHART_X[p.d]=x(i); });
+  const gEl=document.getElementById("chartGraph"); if(gEl) setTimeout(function(){ gEl.scrollLeft=gEl.scrollWidth; },40); // 최근이 보이게
   chartScrollToWeek();
   $("#chartModal").classList.add("on");
 }
