@@ -162,7 +162,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.39</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.40</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -459,7 +459,7 @@ function renderHero(){
 }
 function badge(source,fxOk,q){ if(source==="error")return `<span class="pill err">조회실패</span>`; if(!fxOk)return `<span class="pill err">환율?</span>`;
   if(q&&(q.stale||source==="snapshot")){ const d=q.t?new Date(q.t):null;
-    const when=d?((d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")):"예전";
+    const when=d?fmtStamp(q.t):"예전";
     return `<span class="pill err" title="이번에 시세를 못 받아 예전 값으로 계산">옛 시세 ${when}</span>`; }
   return ""; }
 function renderSummary(){
@@ -758,7 +758,7 @@ async function loadQuotes(){
 async function refresh(){
   try{ await loadQuotes(); render();
     const _all=Object.values(QUOTES).filter(q=>q.source!=="fixed"), _old=_all.filter(q=>q.stale||q.source==="snapshot"||q.source==="error").length;
-    $("#updated").textContent="업데이트 "+new Date().toLocaleTimeString("ko-KR")+(_old?" · 옛 시세 "+_old+"/"+_all.length+"종목":"")+(FX_STALE?" · 환율 옛 값":"")+(RELAY_T?" · 시세 "+new Date(RELAY_T).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" 기준":"");
+    $("#updated").textContent="업데이트 "+fmtStamp(Date.now())+(_old?" · 옛 시세 "+_old+"/"+_all.length+"종목":"")+(FX_STALE?" · 환율 옛 값":"")+(RELAY_T?" · 시세 "+fmtStamp(RELAY_T).slice(-5)+" 기준":"");
     try{ recordDailyTotal(); }catch(e){}   // 그날 총액 자동 기록(차트용)
   }catch(e){ $("#updated").textContent="오류: "+e.message; }
 }
@@ -988,6 +988,9 @@ function chartScrollToWeek(){
     if(th){ sc.scrollLeft=Math.max(0, th.offsetLeft - sc.clientWidth*0.5); }
   },40);
 }
+// 26-12-04 이사님: 「업데이트 오후1:59」 → 「업데이트 yy-mm-dd hh:mm」 (24시간 · 차트 날짜처럼 요일 붙임)
+function fmtStamp(t){ const d=new Date(t), p=n=>String(n).padStart(2,"0");
+  return String(d.getFullYear()).slice(2)+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"("+["일","월","화","수","목","금","토"][d.getDay()]+") "+p(d.getHours())+":"+p(d.getMinutes()); }
 function dowCh(dstr){ const p=String(dstr).split("-"); return ["일","월","화","수","목","금","토"][new Date(+p[0],+p[1]-1,+p[2]).getDay()]; }
 function ymd(dt){ return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0"); }
 function chartGenMondays(){
