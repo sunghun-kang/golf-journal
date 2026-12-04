@@ -1,0 +1,23 @@
+# 자산앱(portfolio-web) 시세 중계 — 2026-12-03(목) 무료 CORS 중계가 모두 막혀 만듦
+# 평일(UTC 월~금 = 한국장 09:00~15:30 + 미국장 23:30~06:00 KST 모두 포함) 15분마다 + 토요일 1번(금요일 종가)
+name: asset-quotes
+on:
+  schedule:
+    - cron: "*/15 * * * 1-5"
+    - cron: "0 1 * * 6"
+  workflow_dispatch:
+concurrency:
+  group: asset-quotes
+  cancel-in-progress: true
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -X utf8 tools/asset_quotes_relay.py
