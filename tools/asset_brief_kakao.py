@@ -72,6 +72,7 @@ def login():
         c["rest_key"] = input("REST API 키(플랫폼 키 화면의 Default Rest API Key): ").strip()
     s = getpass.getpass("클라이언트 시크릿(카카오 개발자 → 플랫폼 키 → 클라이언트 시크릿 · 화면에 안 보임 · 없으면 Enter): ").strip()
     c["secret"] = s
+    print("받은 시크릿 글자 수: %d (보통 32자 · 0이면 붙여넣기가 안 된 것)" % len(s))
     got = {}
 
     class H(http.server.BaseHTTPRequestHandler):
