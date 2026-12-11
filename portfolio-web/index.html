@@ -145,6 +145,18 @@
   </div>
 </div>
 
+<div class="modal" id="briefModal">
+  <div class="msheet" style="max-width:680px;padding:14px">
+    <div id="briefBox"></div>
+    <div class="row2" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+      <button class="primary" id="briefKakao">💬 카톡 요약 보내기</button>
+      <button class="ghost" id="briefMail">✉ 메일용 복사</button>
+      <button class="ghost" id="briefClose">닫기</button>
+    </div>
+    <div id="briefKakaoTxt" style="margin-top:8px;font-size:12px;color:var(--sub);white-space:pre-wrap;line-height:1.5"></div>
+  </div>
+</div>
+
 <div class="modal" id="chartModal">
   <div class="msheet" style="max-width:640px">
     <h3 style="margin:0 0 6px">📈 총자산 추이</h3>
@@ -162,10 +174,11 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.41</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.42</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
+        <button id="briefBtn" class="ghost mini" title="오늘의 브리핑">📰</button>
         <button id="chartBtn" class="ghost mini" title="차트">📈</button>
         <button id="refresh" class="ghost mini" title="시세 새로고침">↻</button>
         <button id="dataBtn" class="ghost mini" title="데이터">📂</button>
@@ -1095,6 +1108,87 @@ $("#chartBtn").onclick=showChart;
 $("#chartBox").addEventListener("focusout",function(e){ const el=e.target; if(el.tagName==="INPUT" && el.dataset.src && el.dataset.src!=="memo"){ el.value=commaFmt(String(el.value).replace(/,/g,"")); } });
 $("#chartSync").onclick=assetSyncNow;
 $("#chartClose").onclick=()=>$("#chartModal").classList.remove("on");
+// ===== 오늘의 브리핑(26-12-11 이사님 「기존 앱에 넣어」) =====
+// 종가·등락 = 지금 앱 시세(QUOTES) · 뉴스 = 중계가 모은 오늘자 한국어 기사(Supabase __asset_news__, 24시간 안)
+// 카톡 = 200자 요약을 폰 공유창으로(카카오톡 → 나와의 채팅) · 메일 = 표 모양 그대로 복사 → Gmail 에 붙여넣기
+let BRIEF_HTML="", BRIEF_KAKAO="";
+function briefItems(){
+  const m={};
+  (PORT.accounts||[]).forEach(a=>(a.holdings||[]).forEach(h=>{ if(!h.symbol||m[h.symbol]) return;
+    const q=QUOTES[h.symbol]||{}; if(!q.price) return;
+    m[h.symbol]={sym:h.symbol,name:h.name||h.symbol,price:q.price,pct:q.changePct||0,cur:q.currency||(isDom(h.symbol)?"KRW":"USD"),stale:!!q.stale||q.source==="snapshot"};
+  }));
+  return Object.values(m);
+}
+function briefPx(it){ return it.cur==="USD"?"$"+usd(it.price):won(it.price)+"원"; }
+function briefPct(p){ const v=Math.round(p*100)/100;
+  if(v>0) return {txt:"▲ +"+v.toFixed(2)+"%",col:"#dc2626"};
+  if(v<0) return {txt:"▼ "+v.toFixed(2)+"%",col:"#2563eb"};
+  return {txt:"0.00%",col:"#4b5563"}; }
+async function showBrief(){
+  $("#briefBox").innerHTML='<div style="padding:30px;text-align:center;color:var(--sub)">브리핑 만드는 중 <span class="spin"></span></div>';
+  $("#briefModal").classList.add("on");
+  let nd=null; try{ nd=await Promise.race([sbGet("__asset_news__"), new Promise(r=>setTimeout(()=>r(null),6000))]); }catch(e){}
+  const news=(nd&&nd.news)||{}, now=Date.now();
+  const items=briefItems();
+  const dom=items.filter(i=>i.cur==="KRW").sort((a,b)=>b.pct-a.pct), frn=items.filter(i=>i.cur!=="KRW").sort((a,b)=>b.pct-a.pct);
+  const all=[...items].sort((a,b)=>b.pct-a.pct), up=all.filter(i=>i.pct>0), dn=all.filter(i=>i.pct<0);
+  let tot=0, day=0; (PORT.accounts||[]).forEach(a=>{ const s=sumAccount(a); tot+=s.val; day+=s.day; });
+  const dayPct=tot-day?day/(tot-day)*100:0, dp=briefPct(dayPct);
+  const d=new Date(), ds=fmtStamp(now).slice(0,11);
+  const top=(arr,n)=>arr.slice(0,n).map(i=>shortName(i.name)+" "+briefPct(i.pct).txt.replace("▲ ","").replace("▼ ","")).join(", ");
+  const td='style="padding:8px 6px;border-bottom:1px solid #e5e7eb;';
+  const row=i=>{ const p=briefPct(i.pct); return '<tr><td '+td+'text-align:left;word-break:keep-all">'+esc(shortName(i.name))+'<div style="color:#9ca3af;font-size:11px">'+esc(i.sym)+'</div>'+(i.stale?' <span style="color:#b45309;font-size:11px">옛 시세</span>':'')+'</td>'
+    +'<td '+td+'text-align:right;font-weight:bold;white-space:nowrap">'+briefPx(i)+'</td><td '+td+'text-align:right;font-weight:bold;white-space:nowrap;color:'+p.col+'">'+p.txt+'</td></tr>'; };
+  const grp=(t,arr)=>arr.length?'<tr><td colspan="3" style="padding:6px;text-align:left;background:#f8fafc;font-weight:bold;font-size:13px;color:#475569">'+t+' '+arr.length+'종목</td></tr>'+arr.map(row).join(""):"";
+  // 뉴스: 오늘 기사 있는 종목만, 많이 움직인 차례
+  const withNews=[...items].filter(i=>(news[i.sym]||[]).some(a=>now-a.t<24*3600*1000)).sort((a,b)=>Math.abs(b.pct)-Math.abs(a.pct));
+  let nh="";
+  withNews.forEach(i=>{ const p=briefPct(i.pct);
+    nh+='<div style="border-bottom:1px solid #e5e7eb;padding:16px 0">'
+      +'<div style="font-weight:bold;font-size:15px;margin-bottom:6px">'+esc(shortName(i.name))+' · '+briefPx(i)+' · <span style="color:'+p.col+'">'+p.txt+'</span></div><ul style="margin:0;padding-left:18px">';
+    (news[i.sym]||[]).filter(a=>now-a.t<24*3600*1000).slice(0,2).forEach(a=>{
+      nh+='<li style="margin:4px 0"><a href="'+esc(a.link)+'" target="_blank" rel="noopener" style="color:#1d4ed8;font-weight:bold;text-decoration:none">'+esc(a.title)+'</a>'
+        +'<div style="font-size:13px;color:#374151">'+esc(a.src||"")+' · '+fmtStamp(a.t).slice(-5)+'</div></li>'; });
+    nh+='</ul></div>'; });
+  const sumTxt='오늘 포트폴리오 '+dp.txt.replace("▲ ","").replace("▼ ","")+' ('+(day>=0?"+":"")+won(day)+'원) · 오른 종목 '+up.length+' / 내린 종목 '+dn.length+'.'
+    +(up.length?'<br>많이 오른 종목: '+esc(top(up,3)):'')+(dn.length?'<br>많이 내린 종목: '+esc(top([...dn].reverse(),3)):'')
+    +'<br>환율 '+(FX?won(FX):"—")+'원'+(RELAY_T?' · 시세 '+fmtStamp(RELAY_T).slice(-5)+' 기준':'');
+  BRIEF_HTML='<div style="max-width:640px;margin:0 auto;font-family:\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;color:#1f2937;line-height:1.6">'
+    +'<div style="background:#1e293b;color:#ffffff;padding:16px 18px;border-radius:10px 10px 0 0"><div style="font-size:13px;opacity:.85">'+ds+'</div><div style="font-size:19px;font-weight:bold">[AI 포트폴리오 모닝 브리핑]</div></div>'
+    +'<div style="background:#f8fafc;border-left:4px solid #3b82f6;padding:12px 16px;margin:12px 0;font-size:14px">'+sumTxt+'</div>'
+    +'<div style="font-weight:bold;font-size:16px;margin:16px 0 6px">1. 종목별 시세</div>'
+    +'<table style="width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed"><colgroup><col><col style="width:30%"><col style="width:27%"></colgroup><tr style="background:#f1f5f9"><th style="padding:8px 6px;text-align:left">종목명(티커)</th><th style="padding:8px 6px;text-align:right">최근 종가</th><th style="padding:8px 6px;text-align:right">등락률</th></tr>'
+    +grp("국내",dom)+grp("해외",frn)+'</table>'
+    +'<div style="font-weight:bold;font-size:16px;margin:20px 0 0">2. 종목별 오늘 뉴스</div>'
+    +(nh||'<div style="padding:12px 0;color:#6b7280;font-size:13px">최근 24시간 안의 기사가 아직 없어요'+(nd&&nd.t?' (뉴스 '+fmtStamp(nd.t).slice(-5)+' 기준)':'')+'</div>')
+    +'<div style="font-size:12px;color:#9ca3af;text-align:center;margin-top:24px">본 리포트는 AI가 수집한 정보 요약이며, 투자 판단의 최종 책임은 본인에게 있습니다.'+(nd&&nd.t?'<br>뉴스 '+fmtStamp(nd.t)+' 기준 · 구글 뉴스':'')+'</div></div>';
+  $("#briefBox").innerHTML=BRIEF_HTML;
+  // 카톡 200자: 앞에서부터 채우고 넘치면 뒤를 덜어낸다(잘리지 않게)
+  const head="[오늘의 시황 요약 "+ds.slice(3)+"] 총자산 "+dp.txt.replace("▲ ","").replace("▼ ","")+"("+(day>=0?"+":"")+fmtShortWon(day)+"원). ";
+  const big=withNews[0], issue=big?"이슈: "+shortName(big.name)+" — "+news[big.sym][0].title:"";
+  const parts=[head, up.length?"▲"+top(up,3)+". ":"", dn.length?"▼"+top([...dn].reverse(),3)+". ":"", issue];
+  let k=parts.join("");
+  if(k.length>200){ k=parts.slice(0,3).join("")+(issue?issue.slice(0,Math.max(0,200-parts.slice(0,3).join("").length-1))+"…":""); }
+  if(k.length>200){ k=head+(up.length?"▲"+top(up,2)+". ":"")+(dn.length?"▼"+top([...dn].reverse(),2)+".":""); }
+  BRIEF_KAKAO=k.slice(0,200);
+  $("#briefKakaoTxt").textContent="카톡 요약("+BRIEF_KAKAO.length+"자): "+BRIEF_KAKAO;
+}
+$("#briefBtn").onclick=showBrief;
+$("#briefClose").onclick=()=>$("#briefModal").classList.remove("on");
+$("#briefKakao").onclick=async()=>{
+  // 폰: 공유창 → 카카오톡 → 「나와의 채팅」 / PC: 복사
+  try{ if(navigator.share){ await navigator.share({text:BRIEF_KAKAO}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
+  try{ await navigator.clipboard.writeText(BRIEF_KAKAO); alert("카톡 요약을 복사했어요.\n카카오톡 「나와의 채팅」에 붙여넣기 하세요."); }catch(e){ prompt("아래 글을 복사하세요",BRIEF_KAKAO); }
+};
+$("#briefMail").onclick=async()=>{
+  // 표·색 그대로 복사 → Gmail 새 메일 본문에 붙여넣기(제목도 복사해 둠)
+  const subj="[AI 주식 비서] "+new Date(Date.now()+9*3600*1000).toISOString().slice(0,10)+" 포트폴리오 종가 및 핵심 뉴스 브리핑";
+  try{ await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([BRIEF_HTML],{type:"text/html"}),"text/plain":new Blob([$("#briefBox").innerText],{type:"text/plain"})})]);
+    window.open("https://mail.google.com/mail/?view=cm&fs=1&su="+encodeURIComponent(subj),"_blank");
+    alert("리포트를 복사했어요.\n열린 Gmail 새 메일 본문에 붙여넣기(길게 누르기 → 붙여넣기) 하고 받는 사람에 본인 주소를 넣어 보내세요.");
+  }catch(e){ alert("이 브라우저는 표 복사를 못 해요. PC 크롬에서 해 보세요.\n("+e.message+")"); }
+};
 $("#chartModal").onclick=e=>{ if(e.target.id==="chartModal") $("#chartModal").classList.remove("on"); };
 $("#chartClear").onclick=()=>{ if(confirm("총자산 추이 기록을 모두 지울까요?")){ try{localStorage.removeItem(HIST_KEY);}catch(e){} $("#chartModal").classList.remove("on"); } };
 $("#refresh").onclick=refresh;
