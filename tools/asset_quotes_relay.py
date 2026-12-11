@@ -50,8 +50,82 @@ def load_symbols():
     for a in port.get("accounts") or []:
         for h in a.get("holdings") or []:
             if h.get("symbol"):
-                syms.add(str(h["symbol"]).strip())
+                s = str(h["symbol"]).strip()
+                syms.add(s)
+                NAMES.setdefault(s, str(h.get("name") or s).strip())
     return sorted(syms)
+
+
+NAMES = {}
+NEWS_ID = "__asset_news__"
+
+
+def news_query(sym):
+    """구글 뉴스 검색어: 종목 이름(괄호 설명은 뺌). 「SMHX (팹리스반도체)」 → SMHX"""
+    n = NAMES.get(sym) or sym
+    n = re.sub(r"\s*\(.*?\)\s*", " ", n).strip() or sym
+    return n
+
+
+def google_news(sym, max_n=2):
+    """최근 24시간 한국어 기사 최대 2건 — 해외 종목도 한국어 기사로 받아 번역이 필요 없다(26-12-11)"""
+    from email.utils import parsedate_to_datetime
+    q = '"%s" when:1d' % news_query(sym)
+    url = "https://news.google.com/rss/search?q=%s&hl=ko&gl=KR&ceid=KR:ko" % urllib.parse.quote(q)
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=12) as r:
+        x = r.read().decode("utf-8", "replace")
+    now = time.time()
+    out = []
+    for it in re.findall(r"<item>(.*?)</item>", x, re.S):
+        def tag(t):
+            m = re.search("<%s[^>]*>(.*?)</%s>" % (t, t), it, re.S)
+            return (m.group(1) if m else "").replace("<![CDATA[", "").replace("]]>", "").strip()
+        try:
+            ts = parsedate_to_datetime(tag("pubDate")).timestamp()
+        except Exception:
+            continue
+        if now - ts > 24 * 3600:          # 날짜 엄수: 24시간 넘은 기사는 버림
+            continue
+        title, src = tag("title"), tag("source")
+        if src and title.endswith(" - " + src):
+            title = title[: -len(" - " + src)]
+        title = (title.replace("&amp;", "&").replace("&quot;", '"').replace("&#39;", "'")
+                 .replace("&lt;", "<").replace("&gt;", ">"))
+        out.append({"title": title, "src": src, "link": tag("link"), "t": int(ts * 1000)})
+    out.sort(key=lambda a: -a["t"])
+    return out[:max_n]
+
+
+def update_news(syms):
+    """뉴스는 55분에 한 번만(구글 막힘 방지) — GitHub·PC 둘 다 돌아도 먼저 한 쪽만 받는다"""
+    try:
+        rows = http_json(SB_URL + "/rest/v1/golf_posts?id=eq." + NEWS_ID + "&select=data", sb_headers())
+        prev = (rows and rows[0] and rows[0]["data"]) or {}
+    except Exception:
+        prev = {}
+    if time.time() * 1000 - (prev.get("t") or 0) < 55 * 60 * 1000:
+        print("뉴스는 최근에 받음 — 건너뜀")
+        return
+    news, fail = {}, 0
+    def one(s):
+        try:
+            return s, google_news(s)
+        except Exception as e:
+            return s, e
+    with ThreadPoolExecutor(4) as ex:
+        for s, r in ex.map(one, syms):
+            if isinstance(r, Exception):
+                fail += 1
+                if (prev.get("news") or {}).get(s):
+                    news[s] = prev["news"][s]      # 못 받으면 지난 것 유지
+            elif r:
+                news[s] = r
+    data = {"t": int(time.time() * 1000), "news": news, "names": {s: NAMES.get(s, s) for s in syms}}
+    body = json.dumps([{"id": NEWS_ID, "data": data,
+                        "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}]).encode()
+    http_json(SB_URL + "/rest/v1/golf_posts", sb_headers(True), data=body, method="POST")
+    print("뉴스 저장", sum(len(v) for v in news.values()), "건 /", len(news), "종목 · 실패", fail)
 
 
 def numf(v):
@@ -163,6 +237,10 @@ def main():
                         "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}]).encode()
     http_json(SB_URL + "/rest/v1/golf_posts", sb_headers(True), data=body, method="POST")
     print("Supabase 저장 완료", ROW_ID)
+    try:
+        update_news(syms)
+    except Exception as e:
+        print("뉴스 실패", e)
 
 
 if __name__ == "__main__":
