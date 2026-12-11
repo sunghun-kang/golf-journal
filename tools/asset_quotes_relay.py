@@ -120,12 +120,29 @@ def main():
                 quotes[s] = q
     fx = (quotes.pop("USDKRW=X", None) or {}).get("price") or 0
     now_ms = int(time.time() * 1000)
-    data = {"t": now_ms, "fx": fx, "quotes": quotes,
-            "ok": len(quotes), "want": len(syms), "miss": [s for s in syms if s not in quotes]}
-    print("받음", len(quotes), "/", len(syms), "환율", fx, "못 받음", data["miss"][:10])
+    for q in quotes.values():
+        q["t"] = now_ms                      # 종목마다 받은 시각(26-12-11)
     if not quotes and not fx:
         print("하나도 못 받음 — 서버에 안 씀(옛 값 유지)")
         sys.exit(1)
+    # 26-12-11: 회사 PC 에서 네이버가 연결을 끊어 55개 중 19개만 받았는데 통째로 덮어써 국내가 빠짐
+    # → 못 받은 종목은 지난 값을 그 값이 받아진 시각(t) 그대로 남긴다. 앱이 종목별 t 로 「옛 시세」 판단
+    miss = [s for s in syms if s not in quotes]
+    fx_t = now_ms if fx else 0
+    try:
+        rows = http_json(SB_URL + "/rest/v1/golf_posts?id=eq." + ROW_ID + "&select=data", sb_headers())
+        prev = (rows and rows[0] and rows[0]["data"]) or {}
+        pq = prev.get("quotes") or {}
+        for s in miss:
+            if s in pq and pq[s].get("price"):
+                q = dict(pq[s]); q.setdefault("t", prev.get("t") or 0); quotes[s] = q
+        if not fx and prev.get("fx"):
+            fx, fx_t = prev["fx"], prev.get("fx_t") or prev.get("t") or 0
+    except Exception as e:
+        print("지난 값 읽기 실패", e)
+    data = {"t": now_ms, "fx": fx, "fx_t": fx_t, "quotes": quotes,
+            "ok": len(syms) - len(miss), "want": len(syms), "miss": miss}
+    print("받음", data["ok"], "/", len(syms), "환율", fx, "못 받음(지난 값 유지)", miss[:10])
     body = json.dumps([{"id": ROW_ID, "data": data,
                         "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}]).encode()
     http_json(SB_URL + "/rest/v1/golf_posts", sb_headers(True), data=body, method="POST")

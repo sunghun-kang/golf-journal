@@ -162,7 +162,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.40</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.41</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -721,10 +721,13 @@ async function loadQuotes(){
     const rd=await Promise.race([sbGet("__asset_quotes__"), new Promise(r=>setTimeout(()=>r(null),6000))]);
     if(rd && rd.quotes){
       RELAY_T=rd.t||0;
-      const wd=new Date().getUTCDay(), old=(Date.now()-RELAY_T)>45*60000 && wd>=1 && wd<=5;
-      syms.forEach(s=>{ const q=rd.quotes[s]; if(q&&q.price){ out[s]={...q,symbol:s,t:RELAY_T,relay:true}; if(old) out[s].stale=true; else okCount++; } });
-      if(rd.fx>500 && !old) relayFx=rd.fx;
-      if(!old){ dom=dom.filter(s=>!(rd.quotes[s]&&rd.quotes[s].price)); us=us.filter(s=>!(rd.quotes[s]&&rd.quotes[s].price)); }
+      // 26-12-11: 종목마다 받은 시각(q.t) 으로 판단 — 중계가 일부만 받으면 나머지는 지난 값(그 시각)으로 남겨 둠
+      const wd=new Date().getUTCDay(), isOld=t=>(Date.now()-(t||0))>45*60000 && wd>=1 && wd<=5;
+      const fresh=new Set();
+      syms.forEach(s=>{ const q=rd.quotes[s]; if(q&&q.price){ const qt=q.t||RELAY_T; out[s]={...q,symbol:s,t:qt,relay:true};
+        if(isOld(qt)) out[s].stale=true; else { okCount++; fresh.add(s); } } });
+      if(rd.fx>500 && !isOld(rd.fx_t||RELAY_T)) relayFx=rd.fx;
+      dom=dom.filter(s=>!fresh.has(s)); us=us.filter(s=>!fresh.has(s));
       paint();
     }
   }catch(e){}
