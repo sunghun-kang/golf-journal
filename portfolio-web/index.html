@@ -113,6 +113,10 @@
   .modal{position:fixed;inset:0;background:rgba(10,15,25,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:18px;}
   .modal.on{display:flex;}
   .msheet{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px;max-width:520px;width:100%;max-height:86vh;overflow:auto;}
+  #briefBox .bhead{position:sticky;top:-14px;z-index:3;background:#fff;margin-top:-14px;padding:14px 0 10px;}
+  #briefBox .btop{position:relative;padding-right:64px !important;}
+  #briefBox .bclose{position:absolute;top:12px;right:12px;width:40px;height:40px;border:1.5px solid rgba(255,255,255,.7);border-radius:8px;background:transparent;color:#fff;font-size:20px;line-height:1;cursor:pointer;}
+  #briefBox .bclose:hover{background:rgba(255,255,255,.15);}
   .msheet h3{margin:0 0 6px;font-size:16px;}
   .msheet p{color:var(--sub);font-size:12.5px;line-height:1.6;margin:0 0 12px;}
   .msheet textarea{width:100%;min-height:230px;resize:vertical;font-size:14px;line-height:1.5;
@@ -174,7 +178,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.42</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.43</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -1137,8 +1141,8 @@ async function showBrief(){
   const dayPct=tot-day?day/(tot-day)*100:0, dp=briefPct(dayPct);
   const d=new Date(), ds=fmtStamp(now).slice(0,11);
   const top=(arr,n)=>arr.slice(0,n).map(i=>shortName(i.name)+" "+briefPct(i.pct).txt.replace("▲ ","").replace("▼ ","")).join(", ");
-  const td='style="padding:8px 6px;border-bottom:1px solid #e5e7eb;';
-  const row=i=>{ const p=briefPct(i.pct); return '<tr><td '+td+'text-align:left;word-break:keep-all">'+esc(shortName(i.name))+'<div style="color:#9ca3af;font-size:11px">'+esc(i.sym)+'</div>'+(i.stale?' <span style="color:#b45309;font-size:11px">옛 시세</span>':'')+'</td>'
+  const td='style="padding:4px 6px;line-height:1.35;border-bottom:1px solid #e5e7eb;';
+  const row=i=>{ const p=briefPct(i.pct); return '<tr><td '+td+'text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(shortName(i.name))+' <span style="color:#9ca3af;font-size:11px">'+esc(i.sym)+'</span>'+(i.stale?' <span style="color:#b45309;font-size:11px">옛 시세</span>':'')+'</td>'
     +'<td '+td+'text-align:right;font-weight:bold;white-space:nowrap">'+briefPx(i)+'</td><td '+td+'text-align:right;font-weight:bold;white-space:nowrap;color:'+p.col+'">'+p.txt+'</td></tr>'; };
   const grp=(t,arr)=>arr.length?'<tr><td colspan="3" style="padding:6px;text-align:left;background:#f8fafc;font-weight:bold;font-size:13px;color:#475569">'+t+' '+arr.length+'종목</td></tr>'+arr.map(row).join(""):"";
   // 뉴스: 오늘 기사 있는 종목만, 많이 움직인 차례
@@ -1155,8 +1159,8 @@ async function showBrief(){
     +(up.length?'<br>많이 오른 종목: '+esc(top(up,3)):'')+(dn.length?'<br>많이 내린 종목: '+esc(top([...dn].reverse(),3)):'')
     +'<br>환율 '+(FX?won(FX):"—")+'원'+(RELAY_T?' · 시세 '+fmtStamp(RELAY_T).slice(-5)+' 기준':'');
   BRIEF_HTML='<div style="max-width:640px;margin:0 auto;font-family:\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;color:#1f2937;line-height:1.6">'
-    +'<div style="background:#1e293b;color:#ffffff;padding:16px 18px;border-radius:10px 10px 0 0"><div style="font-size:13px;opacity:.85">'+ds+'</div><div style="font-size:19px;font-weight:bold">[AI 포트폴리오 모닝 브리핑]</div></div>'
-    +'<div style="background:#f8fafc;border-left:4px solid #3b82f6;padding:12px 16px;margin:12px 0;font-size:14px">'+sumTxt+'</div>'
+    +'<div class="bhead"><div class="btop" style="background:#1e293b;color:#ffffff;padding:16px 18px;border-radius:10px 10px 0 0"><div style="font-size:13px;opacity:.85">'+ds+'</div><div style="font-size:19px;font-weight:bold">[AI 포트폴리오 모닝 브리핑]</div></div>'
+    +'<div style="background:#f8fafc;border-left:4px solid #3b82f6;padding:12px 16px;margin:12px 0 0;font-size:14px">'+sumTxt+'</div></div>'
     +'<div style="font-weight:bold;font-size:16px;margin:16px 0 6px">1. 종목별 시세</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed"><colgroup><col><col style="width:30%"><col style="width:27%"></colgroup><tr style="background:#f1f5f9"><th style="padding:8px 6px;text-align:left">종목명(티커)</th><th style="padding:8px 6px;text-align:right">최근 종가</th><th style="padding:8px 6px;text-align:right">등락률</th></tr>'
     +grp("국내",dom)+grp("해외",frn)+'</table>'
@@ -1164,6 +1168,8 @@ async function showBrief(){
     +(nh||'<div style="padding:12px 0;color:#6b7280;font-size:13px">최근 24시간 안의 기사가 아직 없어요'+(nd&&nd.t?' (뉴스 '+fmtStamp(nd.t).slice(-5)+' 기준)':'')+'</div>')
     +'<div style="font-size:12px;color:#9ca3af;text-align:center;margin-top:24px">본 리포트는 AI가 수집한 정보 요약이며, 투자 판단의 최종 책임은 본인에게 있습니다.'+(nd&&nd.t?'<br>뉴스 '+fmtStamp(nd.t)+' 기준 · 구글 뉴스':'')+'</div></div>';
   $("#briefBox").innerHTML=BRIEF_HTML;
+  // 앱 화면에서만: 머리 오른쪽 위 닫기(메일 복사본에는 안 들어감)
+  const bt=$("#briefBox .btop"); if(bt){ const x=document.createElement("button"); x.className="bclose"; x.textContent="✕"; x.title="닫기"; x.onclick=()=>$("#briefModal").classList.remove("on"); bt.appendChild(x); }
   // 카톡 200자: 앞에서부터 채우고 넘치면 뒤를 덜어낸다(잘리지 않게)
   const head="[오늘의 시황 요약 "+ds.slice(3)+"] 총자산 "+dp.txt.replace("▲ ","").replace("▼ ","")+"("+(day>=0?"+":"")+fmtShortWon(day)+"원). ";
   const big=withNews[0], issue=big?"이슈: "+shortName(big.name)+" — "+news[big.sym][0].title:"";
