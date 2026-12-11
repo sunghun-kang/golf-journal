@@ -70,7 +70,19 @@ def login():
     c = load()
     if not c.get("rest_key"):
         c["rest_key"] = input("REST API 키(플랫폼 키 화면의 Default Rest API Key): ").strip()
-    s = getpass.getpass("클라이언트 시크릿(카카오 개발자 → 플랫폼 키 → 클라이언트 시크릿 · 화면에 안 보임 · 없으면 Enter): ").strip()
+    input("클라이언트 시크릿 코드를 복사(Ctrl+C)해 둔 다음 여기서 Enter (시크릿을 안 쓰면 아무것도 복사하지 말고 Enter): ")
+    s = ""
+    try:                                      # 26-12-11: 숨김 입력 칸에 붙여넣기가 안 돼서 클립보드에서 바로 읽음
+        import tkinter
+        tk = tkinter.Tk(); tk.withdraw()
+        s = (tk.clipboard_get() or "").strip()
+        tk.clipboard_clear(); tk.update(); tk.destroy()   # 읽고 나서 클립보드 비움
+    except Exception:
+        s = ""
+    if not re.fullmatch(r"[A-Za-z0-9]{20,64}", s) or s == c["rest_key"]:
+        if s == c["rest_key"]:
+            print("복사된 것은 REST API 키예요 — 클라이언트 시크릿이 아님")
+        s = ""
     c["secret"] = s
     print("받은 시크릿 글자 수: %d (보통 32자 · 0이면 붙여넣기가 안 된 것)" % len(s))
     got = {}
