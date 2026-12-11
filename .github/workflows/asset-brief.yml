@@ -1,0 +1,30 @@
+# 자산앱 모닝 브리핑 메일 — 2026-12-11(금) 이사님 「자동 발송도 해」
+# 평일(한국 월~금) 아침 08:00 KST 부터 20분 간격 네 번 걸어 둠(GitHub 예약이 자주 늦거나 건너뜀).
+# 하루 한 통만: 스크립트가 Supabase __asset_brief__ 에 보낸 날을 적고 두 번째부터는 건너뜀.
+# 비밀값 GMAIL_USER · GMAIL_APP_PW 는 이사님이 직접 넣음(Settings → Secrets → Actions).
+name: asset-brief
+on:
+  schedule:
+    - cron: "0 23 * * 0-4"
+    - cron: "20 23 * * 0-4"
+    - cron: "40 23 * * 0-4"
+    - cron: "0 0 * * 1-5"
+  workflow_dispatch:
+concurrency:
+  group: asset-brief
+  cancel-in-progress: false
+jobs:
+  mail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -X utf8 tools/asset_brief_mail.py
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PW: ${{ secrets.GMAIL_APP_PW }}
