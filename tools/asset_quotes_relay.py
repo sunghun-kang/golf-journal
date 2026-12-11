@@ -100,7 +100,8 @@ def yahoo_one(sym):
                              "at": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.gmtime(m.get("regularMarketTime") or 0))}
         except Exception as e:
             err = e
-    print("야후 실패", sym, err)
+    if not sym.endswith(".KS"):
+        print("야후 실패", sym, err)
     return sym, None
 
 
@@ -118,6 +119,21 @@ def main():
         for s, q in ex.map(yahoo_one, us + ["USDKRW=X"]):
             if q:
                 quotes[s] = q
+    # 26-12-11: 회사 PC 망에서는 네이버가 연결을 끊음(WinError 10054) → 못 받은 국내는 야후 .KS/.KQ 로 보강
+    kr_miss = [s for s in dom if s not in quotes]
+    if kr_miss:
+        def yahoo_kr(s):
+            for suf in (".KS", ".KQ"):
+                _, q = yahoo_one(bare(s) + suf)
+                if q:
+                    q["currency"] = "KRW"
+                    return s, q
+            return s, None
+        with ThreadPoolExecutor(8) as ex:
+            for s, q in ex.map(yahoo_kr, kr_miss):
+                if q:
+                    quotes[s] = q
+        print("국내 야후 보강", sum(1 for s in kr_miss if s in quotes), "/", len(kr_miss))
     fx = (quotes.pop("USDKRW=X", None) or {}).get("price") or 0
     now_ms = int(time.time() * 1000)
     for q in quotes.values():
