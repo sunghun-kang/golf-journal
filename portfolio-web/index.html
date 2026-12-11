@@ -117,6 +117,12 @@
   #briefBox .btop{position:relative;padding-right:64px !important;}
   #briefBox .bclose{position:absolute;top:12px;right:12px;width:40px;height:40px;border:1.5px solid rgba(255,255,255,.7);border-radius:8px;background:transparent;color:#fff;font-size:20px;line-height:1;cursor:pointer;}
   #briefBox .bclose:hover{background:rgba(255,255,255,.15);}
+  @media (min-width:1100px){  /* PC: 추이·브리핑 팝업 2배 정도(26-12-11 이사님) */
+    #chartModal .msheet{max-width:1280px !important;max-height:94vh;}
+    #chartModal #chartScroll{max-height:420px !important;}
+    #briefModal .msheet{max-width:1200px !important;max-height:94vh;}
+    #briefBox > div{max-width:none !important;font-size:16px;}
+  }
   .msheet h3{margin:0 0 6px;font-size:16px;}
   .msheet p{color:var(--sub);font-size:12.5px;line-height:1.6;margin:0 0 12px;}
   .msheet textarea{width:100%;min-height:230px;resize:vertical;font-size:14px;line-height:1.5;
@@ -178,7 +184,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.44</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.45</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -968,7 +974,8 @@ function showChart(){
     $("#chartModal").classList.add("on"); return;
   }
   // 26-12-04 「그래프 스크롤도 안 돼」: 전엔 width=100% 로 화면 폭에 눌려 넘길 수 없었음 → 점 사이 28px 고정 + 옆으로 넘김
-  const W=Math.max(560, h.length*28), H=300, PL=64, PR=14, PT=16, PB=40;
+  const WIDE=window.innerWidth>=1100;     // PC: 팝업 2배(26-12-11 이사님)
+  const W=Math.max(WIDE?1180:560, h.length*(WIDE?40:28)), H=WIDE?460:300, PL=64, PR=14, PT=16, PB=40;
   const mn=Math.min(...allv), mx=Math.max(...allv), rng=(mx-mn)||1;
   const x=i=> PL + (W-PL-PR)*(h.length===1?0:i/(h.length-1));
   const y=v=> PT + (H-PT-PB)*(1-(v-mn)/rng);
