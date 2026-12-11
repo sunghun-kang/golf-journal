@@ -178,7 +178,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.43</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.44</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -897,7 +897,10 @@ function chartAddDate(){
 function chartAddDateFromInput(el){        // 보이는 날짜입력 → 그 날짜 빈 칸 추가(미래도 빈 칸은 허용)
   var d=(el.value||"").trim(); if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
   const h=loadHist(); if(!h.find(x=>x.d===d)){ h.push({d:d}); h.sort((a,b)=>a.d.localeCompare(b.d)); saveHist(h); }
-  el.value=""; showChart(); chartScrollToDate(d);
+  el.value="";
+  // 26-12-11 이사님 「오늘거 추가하고 싶은데 안 됨」: 오늘 칸은 이미 있어 이동만 했음 → 오늘이면 현재 총액·기관별을 바로 기록
+  if(d===todayStr()){ chartSnapMe(d); chartScrollToDate(d); return; }
+  showChart(); chartScrollToDate(d);
 }
 // 고른 날짜 칸으로 가서 2초 동안 노랗게(26-12-04 이사님 「달력에서 날짜 선택해도 표시가 안 돼」:
 // 칸은 생기는데 「금주」로 넘어가 화면 밖에 있었음)
@@ -932,7 +935,7 @@ function showChart(){
     datesAsc.forEach(function(e){
       if(s.k==="me"){
         var hasAcc=(e.meAcc&&Object.keys(e.meAcc).length);
-        inp+='<td onclick="chartSnapMe(\''+e.d+'\')" title="탭하면 이 날짜에 현재 기관별을 기록" style="cursor:pointer;padding:2px 6px;text-align:right;color:'+(hasAcc?"var(--sub)":"#2f6fed")+';border-bottom:1px solid var(--line)">'+(e.me!=null?Math.round(e.me/1000).toLocaleString("ko-KR")+(hasAcc?"":" ⤵"):"＋")+'</td>';
+        inp+='<td onclick="chartSnapMe(\''+e.d+'\')" title="탭하면 이 날짜에 현재 기관별을 기록" style="cursor:pointer;padding:2px 6px;text-align:right;color:'+(hasAcc?"var(--sub)":"#2f6fed")+';border-bottom:1px solid var(--line)">'+(e.me!=null?Math.round(e.me/1000).toLocaleString("ko-KR")+(hasAcc?"":" ⤵"):(e.d<=todayStr()?"＋ 기록":""))+'</td>';
       } else {
         const cur=(e[s.k]!=null)?Math.round(e[s.k]/1000):"";
         inp+='<td style="padding:1px 1px;border-bottom:1px solid var(--line)"><input data-d="'+e.d+'" data-src="'+s.k+'" type="text" inputmode="numeric" value="'+(cur!==""?commaFmt(cur):"")+'" style="width:66px;text-align:right;padding:2px 3px;font-size:11px;border:1px solid var(--line);border-radius:4px"></td>';
