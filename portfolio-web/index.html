@@ -92,6 +92,8 @@
   .up{color:var(--up);} .dn{color:var(--dn);} .flat{color:var(--flat);}
   td.b{font-weight:700;}
   /* 기관별 집계만: 줄간격·폰트 확대, 기관명 폭 축소 */
+  .labchk{letter-spacing:0;font-size:13px;font-weight:600;color:var(--sub);vertical-align:middle;margin-left:10px;cursor:pointer;white-space:nowrap;}
+  .labchk input{width:16px;height:16px;vertical-align:-2px;cursor:pointer;}
   .t-acct,.t-sym{table-layout:fixed;min-width:820px;}
   .t-acct td,.t-acct th,.t-sym td,.t-sym th{overflow:hidden;text-overflow:ellipsis;}
   .t-acct td.nm,.t-acct th.nm,.t-sym td.nm,.t-sym th.nm{min-width:0;max-width:none;}
@@ -187,7 +189,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.46</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.47</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -199,7 +201,7 @@
       </div>
     </div>
     <div class="total-row">
-      <div class="total"><span id="totalKRW">—</span></div>
+      <div class="total"><span id="totalKRW">—</span> <label class="labchk" title="끄면 NH Lab(랩) 평가액·원금을 위 합계에서 뺌"><input type="checkbox" id="labIn"> NH Lab 포함</label></div>
       <div class="fx-top"><div class="lab">환율(USD/KRW)</div><div class="val" id="fx">—</div></div>
     </div>
     <div class="kpis">
@@ -467,9 +469,14 @@ function applySort(arr, getMetric){
 }
 
 // ---------- 렌더 ----------
+// 26-12-14 이사님: 「NH Lab 포함」 체크가 꺼져 있으면 위 합계·기관별 합계에서 랩 계좌를 뺀다(실시간 시세 없는 고정 금액)
+function isLabAcct(a){ return /lab/i.test(a&&a.name||""); }
+function labIn(){ try{ return localStorage.getItem("asset_lab_in")==="1"; }catch(e){ return false; } }
+function inTotal(a){ return labIn()||!isLabAcct(a); }
 function renderHero(){
   let val=0,cost=0,day=0,err=0,fxm=0;
-  PORT.accounts.forEach(a=>{const s=sumAccount(a);val+=s.val;cost+=s.cost;day+=s.day;if(s.anyErr)err++;if(s.anyFx)fxm++;});
+  const lc=$("#labIn"); if(lc){ lc.checked=labIn(); lc.parentNode.style.display=PORT.accounts.some(isLabAcct)?"":"none"; }
+  PORT.accounts.forEach(a=>{if(!inTotal(a))return;const s=sumAccount(a);val+=s.val;cost+=s.cost;day+=s.day;if(s.anyErr)err++;if(s.anyFx)fxm++;});
   $("#totalKRW").textContent=won(val);
   const pnl=val-cost, pnlPct=cost?(pnl/cost*100):0;
   $("#pnl").innerHTML=`<span class="${cls(pnl)}">${pct(pnlPct)} · ${signWon(pnl)}</span>`;
@@ -496,15 +503,16 @@ function renderSummary(){
     const s=sumAccount(a);
     let dom=0,frn=0;
     (a.holdings||[]).forEach(h=>{ if(!h.symbol) return; if(isDom(h.symbol)) dom++; else frn++; });
-    tot+=s.val; totCost+=s.cost; totDom+=dom; totFor+=frn; totDay+=s.day;
-    return {a,s,dom,frn};
+    const inc=inTotal(a);
+    if(inc){ tot+=s.val; totCost+=s.cost; totDom+=dom; totFor+=frn; totDay+=s.day; }
+    return {a,s,dom,frn,inc};
   });
   const total=tot||1;
-  const body=rows.map(({a,s,dom,frn},i)=>`<tr>
+  const body=rows.map(({a,s,dom,frn,inc},i)=>`<tr${inc?"":' style="opacity:.4" title="합계에서 뺌(NH Lab 포함 꺼짐)"'}>
     <td class="nm"><span class="ord"><b data-sumup="${i}" title="위로">▲</b><b data-sumdown="${i}" title="아래로">▼</b></span><span class="t">${esc(a.name)}</span></td>
     <td class="b">${won(s.val)}</td><td>${won(s.cost)}</td>
     <td class="${cls(s.pnl)}">${pctn(s.pnlPct)}</td><td class="${cls(s.day)}">${s.day===0?"0":signWon(s.day)}</td><td class="b ${cls(s.pnl)}">${signWon(s.pnl)}</td>
-    <td>${dom}</td><td>${frn}</td><td>${(s.val/total*100).toFixed(1)}%</td></tr>`).join("");
+    <td>${dom}</td><td>${frn}</td><td>${inc?(s.val/total*100).toFixed(1)+"%":"—"}</td></tr>`).join("");
   const tPnl=tot-totCost, tPct=totCost?tPnl/totCost*100:0;
   el.innerHTML=`<div class="card"><div class="card-h"><div class="nm">기관별 집계</div>
     <div class="sub"><div class="v">${won(tot)}</div><div class="p ${cls(tPnl)}">${pct(tPct)} · ${signWon(tPnl)}</div></div></div>
@@ -1152,7 +1160,7 @@ async function showBrief(){
   const items=briefItems();
   const dom=items.filter(i=>i.cur==="KRW").sort((a,b)=>b.pct-a.pct), frn=items.filter(i=>i.cur!=="KRW").sort((a,b)=>b.pct-a.pct);
   const all=[...items].sort((a,b)=>b.pct-a.pct), up=all.filter(i=>i.pct>0), dn=all.filter(i=>i.pct<0);
-  let tot=0, day=0; (PORT.accounts||[]).forEach(a=>{ const s=sumAccount(a); tot+=s.val; day+=s.day; });
+  let tot=0, day=0; (PORT.accounts||[]).forEach(a=>{ if(!inTotal(a)) return; const s=sumAccount(a); tot+=s.val; day+=s.day; });
   const dayPct=tot-day?day/(tot-day)*100:0, dp=briefPct(dayPct);
   const d=new Date(), ds=fmtStamp(now).slice(0,11);
   const top=(arr,n)=>arr.slice(0,n).map(i=>shortName(i.name)+" "+briefPct(i.pct).txt.replace("▲ ","").replace("▼ ","")).join(", ");
@@ -1196,6 +1204,7 @@ async function showBrief(){
   $("#briefKakaoTxt").textContent="카톡 요약("+BRIEF_KAKAO.length+"자): "+BRIEF_KAKAO;
 }
 $("#briefBtn").onclick=showBrief;
+$("#labIn").onchange=function(){ try{ localStorage.setItem("asset_lab_in", this.checked?"1":"0"); }catch(e){} render(); };
 $("#briefClose").onclick=()=>$("#briefModal").classList.remove("on");
 $("#briefKakao").onclick=async()=>{
   // 폰: 공유창 → 카카오톡 → 「나와의 채팅」 / PC: 복사
