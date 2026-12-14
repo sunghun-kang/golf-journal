@@ -195,7 +195,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.52</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.53</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -207,7 +207,7 @@
       </div>
     </div>
     <div class="total-row">
-      <div class="total"><span id="totalKRW">—</span> <label class="labchk" title="체크하면 신기술조합을 왼쪽 합계에 포함"><input type="checkbox" id="sgsIn" data-incl="sgs"> 신기술조합 <span class="xamt" id="sgsAmt">—</span></label><label class="labchk" title="체크하면 NH Lab(랩)을 왼쪽 합계에 포함"><input type="checkbox" id="labIn" data-incl="lab"> NH Lab <span class="xamt" id="labAmt">—</span></label></div>
+      <div class="total"><span id="totalKRW">—</span> <label class="labchk" title="체크하면 신기술조합을 왼쪽 합계에 포함"><input type="checkbox" id="sgsIn" data-incl="sgs"> 신기술조합 <span class="xamt" id="sgsAmt">—</span></label><label class="labchk" title="체크하면 NH Lab(랩)을 왼쪽 합계에 포함"><input type="checkbox" id="labIn" data-incl="lab"> NH Lab <span class="xamt" id="labAmt">—</span></label><span class="labchk" style="cursor:default">= <span class="xamt" id="allAmt">—</span></span></div>
       <div class="fx-top"><div class="lab">환율(USD/KRW)</div><div class="val" id="fx">—</div></div>
     </div>
     <div class="kpis">
@@ -490,7 +490,8 @@ function renderHero(){
   const lc=$("#labIn"); if(lc){ lc.checked=labIn(); lc.parentNode.style.display=PORT.accounts.some(isLabAcct)?"":"none"; }
   const sc=$("#sgsIn"); if(sc){ sc.checked=sgsIn(); sc.parentNode.style.display=hasSgs()?"":"none"; }
   let labV=0, sgsV=0; PORT.accounts.forEach(a=>{ if(isLabAcct(a)) labV+=sumAccount(a).val; sgsV+=sumAccount(a,isSgs).val; });
-  if($("#labAmt")) $("#labAmt").textContent=won(labV); if($("#sgsAmt")) $("#sgsAmt").textContent=won(sgsV);  // NH Lab 넣은 총액(체크와 상관없이)
+  if($("#labAmt")) $("#labAmt").textContent="+"+won(labV); if($("#sgsAmt")) $("#sgsAmt").textContent="+"+won(sgsV);
+  let allV=0; PORT.accounts.forEach(a=>{ allV+=sumAccount(a).val; }); if($("#allAmt")) $("#allAmt").textContent=won(allV);  // 둘 다 넣은 전체  // NH Lab 넣은 총액(체크와 상관없이)
   PORT.accounts.forEach(a=>{if(!inTotal(a))return;const s=sumIncl(a);val+=s.val;cost+=s.cost;day+=s.day;if(s.anyErr)err++;if(s.anyFx)fxm++;});
   $("#totalKRW").textContent=won(val);
   const pnl=val-cost, pnlPct=cost?(pnl/cost*100):0;
