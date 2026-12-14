@@ -100,7 +100,7 @@
   .labchk input{width:16px;height:16px;vertical-align:-2px;cursor:pointer;}
   .fixv{cursor:pointer;border-bottom:1px dashed var(--sub);}
   .fixv:hover{color:#2f6fed;}
-  .t-acct,.t-sym{table-layout:fixed;min-width:820px;}
+  .t-acct,.t-sym{table-layout:fixed;min-width:900px;}
   .t-acct td,.t-acct th,.t-sym td,.t-sym th{overflow:hidden;text-overflow:ellipsis;}
   .t-acct td.nm,.t-acct th.nm,.t-sym td.nm,.t-sym th.nm{min-width:0;max-width:none;}
   .t-sum th,.t-sum td{font-size:13.5px;line-height:1.5;padding:4px 3px;}
@@ -198,7 +198,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.58</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.59</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -547,6 +547,11 @@ function renderSummary(){
     <tr class="sumrow"><td class="nm"><div class="t">합계</div></td><td>${won(tot)}</td><td>${won(totCost)}</td><td class="${cls(tPnl)}">${pctn(tPct)}</td><td class="${cls(totDay)}">${totDay===0?"0":signWon(totDay)}</td><td class="${cls(tPnl)}">${signWon(tPnl)}</td><td>${totDom}</td><td>${totFor}</td><td>100%</td></tr>
     </tbody></table></div></div>`;
 }
+// 26-12-14 이사님: 현재가 옆 전일 대비(1주당 가격 차이)
+function chgCell(fixed,src,cur,change){ if(fixed||src==="error"||change==null||!isFinite(change)) return "—";
+  const v=cur==="USD"?Math.round(change*100)/100:Math.round(change); if(v===0) return "0";
+  const a=Math.abs(v), t=cur==="USD"?"$"+usd(a):won(a);
+  return `<span class="${cls(v)}">${v>0?"▲ ":"▼ "}${t}</span>`; }
 function renderAcct(){
   const g=document.createElement("div"); g.className="grid";
   const DLAB=prevTradeLabel();
@@ -567,7 +572,7 @@ function renderAcct(){
       const pa=c.pnlKRW===0?"":`<span class="${cls(c.pnlKRW)}">${signWon(c.pnlKRW)}</span>`;
       return `<tr${hIn(h)?"":' class="excl" title="합계에서 뺌(신기술조합 포함 꺼짐)"'}>
         <td class="nm"><div class="t" title="${esc(h.name||h.symbol)}">${esc(shortName(h.name||h.symbol))}${badge(c.source,c.fxOk,c.q)}</div><div class="c">${sub}</div></td>
-        <td>${qty}</td><td>${curCell}</td><td>${buy}</td>
+        <td>${qty}</td><td>${curCell}</td><td>${chgCell(c.fixed,c.source,c.cur,c.change)}</td><td>${buy}</td>
         <td class="b">${c.fixed?`<span class="fixv" data-fixv="${ai},${(acc.holdings||[]).indexOf(h)}" title="눌러서 평가액 입력">${won(c.valKRW)} ✎</span>`:won(c.valKRW)}</td>
         <td>${pr}</td><td>${c.dayKRW===0?"0":`<span class="${cls(c.dayKRW)}">${signWon(c.dayKRW)}</span>`}</td><td class="b">${pa}</td>
         <td>${won(c.costKRW)}</td></tr>`;
@@ -575,8 +580,8 @@ function renderAcct(){
     const card=document.createElement("div"); card.className="card";
     card.innerHTML=`<div class="card-h"><div class="nm">${esc(acc.name)}</div>
       <div class="sub"><div class="v">${won(s.val)}</div><div class="p"><span class="day ${cls(s.day)}">어제(${DLAB})대비 ${s.day===0?"0":signWon(s.day)}</span> <span class="${cls(s.pnl)}">${pct(s.pnlPct)} · ${signWon(s.pnl)}</span></div></div></div>
-      <div class="tscroll"><table class="t-acct"><colgroup><col style="width:16%"><col style="width:8%"><col style="width:10%"><col style="width:10%"><col style="width:12%"><col style="width:9%"><col style="width:10%"><col style="width:12%"><col style="width:13%"></colgroup><thead><tr><th class="nm">종목</th><th>보유수량</th><th>현재가</th><th>매수가</th><th>평가액</th><th>손익률(%)</th><th>어제대비</th><th>손익금액</th><th>원금</th></tr></thead>
-      <tbody>${rows||'<tr><td class="nm" colspan="9" style="color:var(--sub)">보유 종목 없음</td></tr>'}</tbody></table></div>`;
+      <div class="tscroll"><table class="t-acct"><colgroup><col style="width:15%"><col style="width:7%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:11%"><col style="width:8%"><col style="width:9%"><col style="width:11%"><col style="width:13%"></colgroup><thead><tr><th class="nm">종목</th><th>보유수량</th><th>현재가</th><th>전일대비(1주)</th><th>매수가</th><th>평가액</th><th>손익률(%)</th><th>어제대비</th><th>손익금액</th><th>원금</th></tr></thead>
+      <tbody>${rows||'<tr><td class="nm" colspan="10" style="color:var(--sub)">보유 종목 없음</td></tr>'}</tbody></table></div>`;
     g.appendChild(card);
   });
   return g;
@@ -585,7 +590,7 @@ function renderSym(){
   const map={};
   PORT.accounts.forEach(a=>(a.holdings||[]).forEach(h=>{
     const c=calc(h), k=h.symbol||("고정:"+(h.name||""));
-    if(!map[k]) map[k]={name:h.name,symbol:h.symbol||"",qty:0,val:0,cost:0,day:0,price:c.price,cur:c.cur,changePct:c.changePct,source:c.source,q:c.q,fxOk:c.fxOk,fixed:c.fixed,kind:c.kind,accts:[]};
+    if(!map[k]) map[k]={name:h.name,symbol:h.symbol||"",qty:0,val:0,cost:0,day:0,price:c.price,cur:c.cur,changePct:c.changePct,source:c.source,change:c.change,q:c.q,fxOk:c.fxOk,fixed:c.fixed,kind:c.kind,accts:[]};
     const m=map[k]; m.qty+=c.qty; m.val+=c.valKRW; m.cost+=c.costKRW; m.day+=c.dayKRW; m.accts.push(a.name);
   }));
   let arr=Object.values(map).filter(m=>passFilter(m.cost?((m.val-m.cost)/m.cost*100):0)); const tot=arr.reduce((s,m)=>s+m.val,0)||1;
@@ -607,13 +612,13 @@ function renderSym(){
     const pa=pnl===0?"":`<span class="${cls(pnl)}">${signWon(pnl)}</span>`;
     return `<tr>
       <td class="nm"><div class="t" title="${esc(m.name||m.symbol)}">${esc(shortName(m.name||m.symbol))}${badge(m.source,m.fxOk,m.q)}</div><div class="c">${sub}</div></td>
-      <td>${qty}</td><td>${curCell}</td><td>${buy}</td>
+      <td>${qty}</td><td>${curCell}</td><td>${chgCell(m.fixed,m.source,m.cur,m.change)}</td><td>${buy}</td>
       <td class="b">${won(m.val)}</td>
       <td>${pr}</td><td>${m.day===0?"0":`<span class="${cls(m.day)}">${signWon(m.day)}</span>`}</td><td class="b">${pa}</td>
       <td>${won(m.cost)}</td><td>${w.toFixed(1)}%</td></tr>`;
   }).join("");
-  card.innerHTML=`<div class="tscroll"><table class="t-sym"><colgroup><col style="width:15%"><col style="width:7%"><col style="width:9%"><col style="width:9%"><col style="width:11%"><col style="width:8%"><col style="width:9%"><col style="width:11%"><col style="width:12%"><col style="width:9%"></colgroup><thead><tr><th class="nm">종목</th><th>보유수량</th><th>현재가</th><th>매수가</th><th>평가액</th><th>손익률(%)</th><th>어제대비</th><th>손익금액</th><th>원금</th><th>비중</th></tr></thead>
-    <tbody>${rows||'<tr><td class="nm" colspan="10">종목 없음</td></tr>'}</tbody></table></div>`;
+  card.innerHTML=`<div class="tscroll"><table class="t-sym"><colgroup><col style="width:14%"><col style="width:6%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:10%"><col style="width:7%"><col style="width:8%"><col style="width:10%"><col style="width:12%"><col style="width:9%"></colgroup><thead><tr><th class="nm">종목</th><th>보유수량</th><th>현재가</th><th>전일대비(1주)</th><th>매수가</th><th>평가액</th><th>손익률(%)</th><th>어제대비</th><th>손익금액</th><th>원금</th><th>비중</th></tr></thead>
+    <tbody>${rows||'<tr><td class="nm" colspan="11">종목 없음</td></tr>'}</tbody></table></div>`;
   return card;
 }
 function render(){
