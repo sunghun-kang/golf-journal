@@ -92,6 +92,9 @@
   .up{color:var(--up);} .dn{color:var(--dn);} .flat{color:var(--flat);}
   td.b{font-weight:700;}
   /* 기관별 집계만: 줄간격·폰트 확대, 기관명 폭 축소 */
+  .t-acct,.t-sym{table-layout:fixed;min-width:820px;}
+  .t-acct td,.t-acct th,.t-sym td,.t-sym th{overflow:hidden;text-overflow:ellipsis;}
+  .t-acct td.nm,.t-acct th.nm,.t-sym td.nm,.t-sym th.nm{min-width:0;max-width:none;}
   .t-sum th,.t-sum td{font-size:13.5px;line-height:1.5;padding:4px 3px;}
   .t-sum th{font-size:12px;}
   .t-sum td.nm,.t-sum th.nm{min-width:105px;max-width:121px;}
@@ -184,7 +187,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.45</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.46</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -523,13 +526,14 @@ function renderAcct(){
       const pcls=c.changePct>0?"up":(c.changePct<0?"dn":""); // 전일대비 오름=빨강/내림=파랑/모름=기본
       const price=c.source==="error"?"—":`<span class="${pcls}">${curSym+(c.cur==="USD"?usd(c.price):won(c.price))}</span>`;
       const buy=c.fixed?"—":curSym+(c.cur==="USD"?usd(c.avg):won(c.avg));
-      const sub=c.fixed?esc(c.kind):`${esc(h.symbol)} · ${c.qty.toLocaleString()}주`;
+      const sub=c.fixed?esc(c.kind):esc(h.symbol);
+      const qty=c.fixed?"—":c.qty.toLocaleString("ko-KR",{maximumFractionDigits:4});
       const curCell=c.fixed?`<span class="pill">${esc(c.kind)}</span>`:price;
       const pr=c.pnlKRW===0?"":`<span class="${cls(c.pnlKRW)}">${pctn(c.pnlPct)}</span>`;
       const pa=c.pnlKRW===0?"":`<span class="${cls(c.pnlKRW)}">${signWon(c.pnlKRW)}</span>`;
       return `<tr>
         <td class="nm"><div class="t" title="${esc(h.name||h.symbol)}">${esc(shortName(h.name||h.symbol))}${badge(c.source,c.fxOk,c.q)}</div><div class="c">${sub}</div></td>
-        <td>${curCell}</td><td>${buy}</td>
+        <td>${qty}</td><td>${curCell}</td><td>${buy}</td>
         <td class="b">${won(c.valKRW)}</td>
         <td>${pr}</td><td>${c.dayKRW===0?"0":`<span class="${cls(c.dayKRW)}">${signWon(c.dayKRW)}</span>`}</td><td class="b">${pa}</td>
         <td>${won(c.costKRW)}</td></tr>`;
@@ -537,8 +541,8 @@ function renderAcct(){
     const card=document.createElement("div"); card.className="card";
     card.innerHTML=`<div class="card-h"><div class="nm">${esc(acc.name)}</div>
       <div class="sub"><div class="v">${won(s.val)}</div><div class="p"><span class="day ${cls(s.day)}">어제(${DLAB})대비 ${s.day===0?"0":signWon(s.day)}</span> <span class="${cls(s.pnl)}">${pct(s.pnlPct)} · ${signWon(s.pnl)}</span></div></div></div>
-      <div class="tscroll"><table class="t-acct"><thead><tr><th class="nm">종목</th><th>현재가</th><th>매수가</th><th>평가액</th><th>손익률(%)</th><th>어제대비</th><th>손익금액</th><th>원금</th></tr></thead>
-      <tbody>${rows||'<tr><td class="nm" colspan="8" style="color:var(--sub)">보유 종목 없음</td></tr>'}</tbody></table></div>`;
+      <div class="tscroll"><table class="t-acct"><colgroup><col style="width:16%"><col style="width:8%"><col style="width:10%"><col style="width:10%"><col style="width:12%"><col style="width:9%"><col style="width:10%"><col style="width:12%"><col style="width:13%"></colgroup><thead><tr><th class="nm">종목</th><th>보유수량</th><th>현재가</th><th>매수가</th><th>평가액</th><th>손익률(%)</th><th>어제대비</th><th>손익금액</th><th>원금</th></tr></thead>
+      <tbody>${rows||'<tr><td class="nm" colspan="9" style="color:var(--sub)">보유 종목 없음</td></tr>'}</tbody></table></div>`;
     g.appendChild(card);
   });
   return g;
@@ -562,19 +566,20 @@ function renderSym(){
     const avgNative=m.qty?(m.cost/(m.cur==="USD"?(FX||1):1))/m.qty:0;
     const buy=m.fixed?"—":curSym+(m.cur==="USD"?usd(avgNative):won(avgNative));
     const pnl=m.val-m.cost, pnlPct=m.cost?(pnl/m.cost*100):0, w=m.val/tot*100;
-    const sub=m.fixed?esc(m.kind+" · "+m.accts.join(", ")):`${esc(m.symbol)} · ${m.qty.toLocaleString()}주 · ${esc(m.accts.join(", "))}`;
+    const sub=m.fixed?esc(m.kind+" · "+m.accts.join(", ")):`${esc(m.symbol)} · ${esc(m.accts.join(", "))}`;
+    const qty=m.fixed?"—":m.qty.toLocaleString("ko-KR",{maximumFractionDigits:4});
     const curCell=m.fixed?`<span class="pill">${esc(m.kind)}</span>`:price;
     const pr=pnl===0?"":`<span class="${cls(pnl)}">${pctn(pnlPct)}</span>`;
     const pa=pnl===0?"":`<span class="${cls(pnl)}">${signWon(pnl)}</span>`;
     return `<tr>
       <td class="nm"><div class="t" title="${esc(m.name||m.symbol)}">${esc(shortName(m.name||m.symbol))}${badge(m.source,m.fxOk,m.q)}</div><div class="c">${sub}</div></td>
-      <td>${curCell}</td><td>${buy}</td>
+      <td>${qty}</td><td>${curCell}</td><td>${buy}</td>
       <td class="b">${won(m.val)}</td>
       <td>${pr}</td><td>${m.day===0?"0":`<span class="${cls(m.day)}">${signWon(m.day)}</span>`}</td><td class="b">${pa}</td>
       <td>${won(m.cost)}</td><td>${w.toFixed(1)}%</td></tr>`;
   }).join("");
-  card.innerHTML=`<div class="tscroll"><table class="t-sym"><thead><tr><th class="nm">종목</th><th>현재가</th><th>매수가</th><th>평가액</th><th>손익률(%)</th><th>어제대비</th><th>손익금액</th><th>원금</th><th>비중</th></tr></thead>
-    <tbody>${rows||'<tr><td class="nm" colspan="9">종목 없음</td></tr>'}</tbody></table></div>`;
+  card.innerHTML=`<div class="tscroll"><table class="t-sym"><colgroup><col style="width:15%"><col style="width:7%"><col style="width:9%"><col style="width:9%"><col style="width:11%"><col style="width:8%"><col style="width:9%"><col style="width:11%"><col style="width:12%"><col style="width:9%"></colgroup><thead><tr><th class="nm">종목</th><th>보유수량</th><th>현재가</th><th>매수가</th><th>평가액</th><th>손익률(%)</th><th>어제대비</th><th>손익금액</th><th>원금</th><th>비중</th></tr></thead>
+    <tbody>${rows||'<tr><td class="nm" colspan="10">종목 없음</td></tr>'}</tbody></table></div>`;
   return card;
 }
 function render(){
