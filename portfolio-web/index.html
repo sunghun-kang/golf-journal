@@ -93,6 +93,9 @@
   td.b{font-weight:700;}
   /* 기관별 집계만: 줄간격·폰트 확대, 기관명 폭 축소 */
   .labchk{letter-spacing:0;font-size:13px;font-weight:600;color:var(--sub);vertical-align:middle;margin-left:10px;cursor:pointer;white-space:nowrap;}
+  tr.excl td{opacity:.4;}
+  tr.excl td input[data-incl]{opacity:1;}
+  td.nm input[data-incl]{width:15px;height:15px;vertical-align:-2px;margin-left:4px;cursor:pointer;}
   #labTot{font-size:17px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;}
   .labchk input{width:16px;height:16px;vertical-align:-2px;cursor:pointer;}
   .fixv{cursor:pointer;border-bottom:1px dashed var(--sub);}
@@ -192,7 +195,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.50</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.51</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -204,7 +207,7 @@
       </div>
     </div>
     <div class="total-row">
-      <div class="total"><span id="totalKRW">—</span> <label class="labchk" title="끄면 NH Lab(랩) 평가액·원금을 위 합계에서 뺌"><input type="checkbox" id="labIn"> NH Lab 포함 : <span id="labTot">—</span></label></div>
+      <div class="total"><span id="totalKRW">—</span> <label class="labchk" title="끄면 NH Lab(랩) 평가액·원금을 합계에서 뺌"><input type="checkbox" id="labIn" data-incl="lab"> NH Lab</label><label class="labchk" title="끄면 신기술조합 평가액·원금을 합계에서 뺌"><input type="checkbox" id="sgsIn" data-incl="sgs"> 신기술조합</label><span class="labchk" style="cursor:default">포함 : <span id="labTot">—</span></span></div>
       <div class="fx-top"><div class="lab">환율(USD/KRW)</div><div class="val" id="fx">—</div></div>
     </div>
     <div class="kpis">
@@ -440,9 +443,9 @@ function calc(h){
     pnlKRW:fxOk?(valNative-costNative)*fx:0, pnlPct:costNative?(valNative-costNative)/costNative*100:0,
     valNative,qty,avg};
 }
-function sumAccount(acc){
+function sumAccount(acc,filt){
   let val=0,cost=0,day=0,anyErr=false,anyFx=false;
-  (acc.holdings||[]).forEach(h=>{const c=calc(h);val+=c.valKRW;cost+=c.costKRW;day+=c.dayKRW;
+  (acc.holdings||[]).forEach(h=>{if(filt&&!filt(h))return;const c=calc(h);val+=c.valKRW;cost+=c.costKRW;day+=c.dayKRW;
     if(c.source==="error")anyErr=true; if(!c.fxOk)anyFx=true;});
   return {val,cost,day,pnl:val-cost,pnlPct:cost?((val-cost)/cost*100):0,anyErr,anyFx};
 }
@@ -476,11 +479,18 @@ function applySort(arr, getMetric){
 function isLabAcct(a){ return /lab/i.test(a&&a.name||""); }
 function labIn(){ try{ return localStorage.getItem("asset_lab_in")==="1"; }catch(e){ return false; } }
 function inTotal(a){ return labIn()||!isLabAcct(a); }
+// 26-12-14 이사님: 신기술조합(NH-타임폴리오 등)도 따로 한 줄 · 포함/미포함
+function isSgs(h){ return !h.symbol && /신기술/.test((h.kind||"")+" "+(h.name||"")); }
+function sgsIn(){ try{ return localStorage.getItem("asset_sgs_in")==="1"; }catch(e){ return false; } }
+function hIn(h){ return sgsIn()||!isSgs(h); }
+function sumIncl(a){ return sumAccount(a,hIn); }   // 합계에 넣을 몫(신기술조합 빼기 반영)
+function hasSgs(){ return PORT.accounts.some(a=>(a.holdings||[]).some(isSgs)); }
 function renderHero(){
   let val=0,cost=0,day=0,err=0,fxm=0;
   const lc=$("#labIn"); if(lc){ lc.checked=labIn(); lc.parentNode.style.display=PORT.accounts.some(isLabAcct)?"":"none"; }
+  const sc=$("#sgsIn"); if(sc){ sc.checked=sgsIn(); sc.parentNode.style.display=hasSgs()?"":"none"; }
   let all=0; PORT.accounts.forEach(a=>{ all+=sumAccount(a).val; }); const lt=$("#labTot"); if(lt) lt.textContent=won(all);  // NH Lab 넣은 총액(체크와 상관없이)
-  PORT.accounts.forEach(a=>{if(!inTotal(a))return;const s=sumAccount(a);val+=s.val;cost+=s.cost;day+=s.day;if(s.anyErr)err++;if(s.anyFx)fxm++;});
+  PORT.accounts.forEach(a=>{if(!inTotal(a))return;const s=sumIncl(a);val+=s.val;cost+=s.cost;day+=s.day;if(s.anyErr)err++;if(s.anyFx)fxm++;});
   $("#totalKRW").textContent=won(val);
   const pnl=val-cost, pnlPct=cost?(pnl/cost*100):0;
   $("#pnl").innerHTML=`<span class="${cls(pnl)}">${pct(pnlPct)} · ${signWon(pnl)}</span>`;
@@ -503,17 +513,23 @@ function renderSummary(){
   const el=$("#acctSummary"); if(!el) return;
   if(!PORT.accounts.length){ el.innerHTML=""; return; }
   let tot=0, totCost=0, totDom=0, totFor=0, totDay=0;
-  const rows=PORT.accounts.map(a=>{
-    const s=sumAccount(a);
+  const rows=[];
+  PORT.accounts.forEach((a,i)=>{
+    const s=sumAccount(a,h=>!isSgs(h));
     let dom=0,frn=0;
     (a.holdings||[]).forEach(h=>{ if(!h.symbol) return; if(isDom(h.symbol)) dom++; else frn++; });
-    const inc=inTotal(a);
+    const lab=isLabAcct(a), inc=inTotal(a);
     if(inc){ tot+=s.val; totCost+=s.cost; totDom+=dom; totFor+=frn; totDay+=s.day; }
-    return {a,s,dom,frn,inc};
+    rows.push({a,s,dom,frn,inc,i,name:a.name,chk:lab?"lab":""});
+    if((a.holdings||[]).some(isSgs)){
+      const s2=sumAccount(a,isSgs), inc2=inTotal(a)&&sgsIn();
+      if(inc2){ tot+=s2.val; totCost+=s2.cost; totDay+=s2.day; }
+      rows.push({a,s:s2,dom:0,frn:0,inc:inc2,i:-1,name:"└ 신기술조합",chk:"sgs"});
+    }
   });
   const total=tot||1;
-  const body=rows.map(({a,s,dom,frn,inc},i)=>`<tr${inc?"":' style="opacity:.4" title="합계에서 뺌(NH Lab 포함 꺼짐)"'}>
-    <td class="nm"><span class="ord"><b data-sumup="${i}" title="위로">▲</b><b data-sumdown="${i}" title="아래로">▼</b></span><span class="t">${esc(a.name)}</span></td>
+  const body=rows.map(({a,s,dom,frn,inc,i,name,chk})=>`<tr${inc?"":' class="excl" title="합계에서 뺌(포함 체크 꺼짐)"'}>
+    <td class="nm">${i>=0?`<span class="ord"><b data-sumup="${i}" title="위로">▲</b><b data-sumdown="${i}" title="아래로">▼</b></span>`:'<span class="ord"></span>'}<span class="t">${esc(name)}</span>${chk?` <input type="checkbox" data-incl="${chk}" ${(chk==="lab"?labIn():sgsIn())?"checked":""} title="합계에 포함">`:""}</td>
     <td class="b">${won(s.val)}</td><td>${won(s.cost)}</td>
     <td class="${cls(s.pnl)}">${pctn(s.pnlPct)}</td><td class="${cls(s.day)}">${s.day===0?"0":signWon(s.day)}</td><td class="b ${cls(s.pnl)}">${signWon(s.pnl)}</td>
     <td>${dom}</td><td>${frn}</td><td>${inc?(s.val/total*100).toFixed(1)+"%":"—"}</td></tr>`).join("");
@@ -529,7 +545,7 @@ function renderAcct(){
   const g=document.createElement("div"); g.className="grid";
   const DLAB=prevTradeLabel();
   PORT.accounts.forEach((acc,ai)=>{
-    const s=sumAccount(acc), isBank=acc.type==="은행";
+    const s=sumIncl(acc), isBank=acc.type==="은행";
     const sorted=applySort((acc.holdings||[]).map(h=>({h,c:calc(h)})).filter(o=>passFilter(o.c.pnlPct)), o=>metricOf(o.c,o.h,SORT.key));
     const isDomItem=o=>o.c.fixed||(o.h.symbol&&isDom(o.h.symbol)); // 고정자산(예금 등)도 국내로 취급
     const items=[...sorted.filter(isDomItem), ...sorted.filter(o=>!isDomItem(o))]; // 국내 먼저, 해외 다음
@@ -543,7 +559,7 @@ function renderAcct(){
       const curCell=c.fixed?`<span class="pill">${esc(c.kind)}</span>`:price;
       const pr=c.pnlKRW===0?"":`<span class="${cls(c.pnlKRW)}">${pctn(c.pnlPct)}</span>`;
       const pa=c.pnlKRW===0?"":`<span class="${cls(c.pnlKRW)}">${signWon(c.pnlKRW)}</span>`;
-      return `<tr>
+      return `<tr${hIn(h)?"":' class="excl" title="합계에서 뺌(신기술조합 포함 꺼짐)"'}>
         <td class="nm"><div class="t" title="${esc(h.name||h.symbol)}">${esc(shortName(h.name||h.symbol))}${badge(c.source,c.fxOk,c.q)}</div><div class="c">${sub}</div></td>
         <td>${qty}</td><td>${curCell}</td><td>${buy}</td>
         <td class="b">${c.fixed?`<span class="fixv" data-fixv="${ai},${(acc.holdings||[]).indexOf(h)}" title="눌러서 평가액 입력">${won(c.valKRW)} ✎</span>`:won(c.valKRW)}</td>
@@ -1182,7 +1198,7 @@ async function showBrief(){
   const items=briefItems();
   const dom=items.filter(i=>i.cur==="KRW").sort((a,b)=>b.pct-a.pct), frn=items.filter(i=>i.cur!=="KRW").sort((a,b)=>b.pct-a.pct);
   const all=[...items].sort((a,b)=>b.pct-a.pct), up=all.filter(i=>i.pct>0), dn=all.filter(i=>i.pct<0);
-  let tot=0, day=0; (PORT.accounts||[]).forEach(a=>{ if(!inTotal(a)) return; const s=sumAccount(a); tot+=s.val; day+=s.day; });
+  let tot=0, day=0; (PORT.accounts||[]).forEach(a=>{ if(!inTotal(a)) return; const s=sumIncl(a); tot+=s.val; day+=s.day; });
   const dayPct=tot-day?day/(tot-day)*100:0, dp=briefPct(dayPct);
   const d=new Date(), ds=fmtStamp(now).slice(0,11);
   const top=(arr,n)=>arr.slice(0,n).map(i=>shortName(i.name)+" "+briefPct(i.pct).txt.replace("▲ ","").replace("▼ ","")).join(", ");
@@ -1238,7 +1254,8 @@ document.addEventListener("click",function(e){
   h.fixedValue=Math.round(n); delete h.qty; delete h.avgPrice;
   saveLocal(); render();
 });
-$("#labIn").onchange=function(){ try{ localStorage.setItem("asset_lab_in", this.checked?"1":"0"); }catch(e){} render(); };
+document.addEventListener("change",function(e){ const t=e.target.closest("[data-incl]"); if(!t) return;
+  try{ localStorage.setItem(t.dataset.incl==="lab"?"asset_lab_in":"asset_sgs_in", t.checked?"1":"0"); }catch(x){} render(); });
 $("#briefClose").onclick=()=>$("#briefModal").classList.remove("on");
 $("#briefKakao").onclick=async()=>{
   // 폰: 공유창 → 카카오톡 → 「나와의 채팅」 / PC: 복사
