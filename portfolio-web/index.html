@@ -92,11 +92,11 @@
   .up{color:var(--up);} .dn{color:var(--dn);} .flat{color:var(--flat);}
   td.b{font-weight:700;}
   /* 기관별 집계만: 줄간격·폰트 확대, 기관명 폭 축소 */
-  .labchk{letter-spacing:0;font-size:13px;font-weight:600;color:var(--sub);vertical-align:middle;margin-left:10px;cursor:pointer;white-space:nowrap;}
+  .labchk{letter-spacing:0;font-size:13px;font-weight:600;color:var(--sub);vertical-align:middle;margin-left:18px;cursor:pointer;white-space:nowrap;}
   tr.excl td{opacity:.4;}
   tr.excl td input[data-incl]{opacity:1;}
   td.nm input[data-incl]{width:15px;height:15px;vertical-align:-2px;margin-left:4px;cursor:pointer;}
-  #labTot{font-size:17px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .xamt,#labTot{font-size:17px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;}
   .labchk input{width:16px;height:16px;vertical-align:-2px;cursor:pointer;}
   .fixv{cursor:pointer;border-bottom:1px dashed var(--sub);}
   .fixv:hover{color:#2f6fed;}
@@ -195,7 +195,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.51</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.52</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -207,7 +207,7 @@
       </div>
     </div>
     <div class="total-row">
-      <div class="total"><span id="totalKRW">—</span> <label class="labchk" title="끄면 NH Lab(랩) 평가액·원금을 합계에서 뺌"><input type="checkbox" id="labIn" data-incl="lab"> NH Lab</label><label class="labchk" title="끄면 신기술조합 평가액·원금을 합계에서 뺌"><input type="checkbox" id="sgsIn" data-incl="sgs"> 신기술조합</label><span class="labchk" style="cursor:default">포함 : <span id="labTot">—</span></span></div>
+      <div class="total"><span id="totalKRW">—</span> <label class="labchk" title="체크하면 신기술조합을 왼쪽 합계에 포함"><input type="checkbox" id="sgsIn" data-incl="sgs"> 신기술조합 <span class="xamt" id="sgsAmt">—</span></label><label class="labchk" title="체크하면 NH Lab(랩)을 왼쪽 합계에 포함"><input type="checkbox" id="labIn" data-incl="lab"> NH Lab <span class="xamt" id="labAmt">—</span></label></div>
       <div class="fx-top"><div class="lab">환율(USD/KRW)</div><div class="val" id="fx">—</div></div>
     </div>
     <div class="kpis">
@@ -489,7 +489,8 @@ function renderHero(){
   let val=0,cost=0,day=0,err=0,fxm=0;
   const lc=$("#labIn"); if(lc){ lc.checked=labIn(); lc.parentNode.style.display=PORT.accounts.some(isLabAcct)?"":"none"; }
   const sc=$("#sgsIn"); if(sc){ sc.checked=sgsIn(); sc.parentNode.style.display=hasSgs()?"":"none"; }
-  let all=0; PORT.accounts.forEach(a=>{ all+=sumAccount(a).val; }); const lt=$("#labTot"); if(lt) lt.textContent=won(all);  // NH Lab 넣은 총액(체크와 상관없이)
+  let labV=0, sgsV=0; PORT.accounts.forEach(a=>{ if(isLabAcct(a)) labV+=sumAccount(a).val; sgsV+=sumAccount(a,isSgs).val; });
+  if($("#labAmt")) $("#labAmt").textContent=won(labV); if($("#sgsAmt")) $("#sgsAmt").textContent=won(sgsV);  // NH Lab 넣은 총액(체크와 상관없이)
   PORT.accounts.forEach(a=>{if(!inTotal(a))return;const s=sumIncl(a);val+=s.val;cost+=s.cost;day+=s.day;if(s.anyErr)err++;if(s.anyFx)fxm++;});
   $("#totalKRW").textContent=won(val);
   const pnl=val-cost, pnlPct=cost?(pnl/cost*100):0;
