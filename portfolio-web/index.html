@@ -125,8 +125,11 @@
   .modal.on{display:flex;}
   .msheet{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px;max-width:520px;width:100%;max-height:86vh;overflow:auto;}
   #briefBox .bhead{position:sticky;top:-14px;z-index:3;background:#fff;margin-top:-14px;padding:14px 0 10px;}
-  #briefBox .btop{position:relative;padding-right:64px !important;}
+  #briefBox .btop{position:relative;padding-right:170px !important;}
   #briefBox .bclose{position:absolute;top:12px;right:12px;width:40px;height:40px;border:1.5px solid rgba(255,255,255,.7);border-radius:8px;background:transparent;color:#fff;font-size:20px;line-height:1;cursor:pointer;}
+  #briefBox .bupd{position:absolute;top:12px;right:62px;height:40px;padding:0 14px;border:1.5px solid rgba(255,255,255,.7);border-radius:8px;background:transparent;color:#fff;font-size:15px;font-weight:700;cursor:pointer;}
+  #briefBox .bupd:hover{background:rgba(255,255,255,.15);}
+  #briefBox .bupd:disabled{opacity:.6;cursor:wait;}
   #briefBox .bclose:hover{background:rgba(255,255,255,.15);}
   @media (min-width:1100px){  /* PC: 추이·브리핑 팝업 2배 정도(26-12-11 이사님) */
     #chartModal .msheet{max-width:1280px !important;max-height:94vh;}
@@ -195,7 +198,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.54</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.55</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -1233,7 +1236,12 @@ async function showBrief(){
     +'<div style="font-size:12px;color:#9ca3af;text-align:center;margin-top:24px">본 리포트는 AI가 수집한 정보 요약이며, 투자 판단의 최종 책임은 본인에게 있습니다.'+(nd&&nd.t?'<br>뉴스 '+fmtStamp(nd.t)+' 기준 · 구글 뉴스':'')+'</div></div>';
   $("#briefBox").innerHTML=BRIEF_HTML;
   // 앱 화면에서만: 머리 오른쪽 위 닫기(메일 복사본에는 안 들어감)
-  const bt=$("#briefBox .btop"); if(bt){ const x=document.createElement("button"); x.className="bclose"; x.textContent="✕"; x.title="닫기"; x.onclick=()=>$("#briefModal").classList.remove("on"); bt.appendChild(x); }
+  const bt=$("#briefBox .btop"); if(bt){ const x=document.createElement("button"); x.className="bclose"; x.textContent="✕"; x.title="닫기"; x.onclick=()=>$("#briefModal").classList.remove("on"); bt.appendChild(x);
+    // 26-12-14 이사님: Update 단추 — 누른 시점 시세로 다시 계산
+    const u=document.createElement("button"); u.className="bupd"; u.textContent="↻ Update"; u.title="지금 시세로 다시 계산";
+    u.onclick=async()=>{ u.disabled=true; u.textContent="갱신 중…"; try{ await refresh(); }catch(e){} await showBrief(); };
+    bt.appendChild(u);
+    const st=bt.firstChild; if(st) st.textContent+=" · "+fmtStamp(Date.now()).slice(-5)+" 업데이트"; }
   // 카톡 200자: 앞에서부터 채우고 넘치면 뒤를 덜어낸다(잘리지 않게)
   const head="[오늘의 시황 요약 "+ds.slice(3)+"] 총자산 "+dp.txt.replace("▲ ","").replace("▼ ","")+"("+(day>=0?"+":"")+fmtShortWon(day)+"원). ";
   const big=withNews[0], issue=big?"이슈: "+shortName(big.name)+" — "+news[big.sym][0].title:"";
