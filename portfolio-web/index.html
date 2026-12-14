@@ -94,6 +94,8 @@
   /* 기관별 집계만: 줄간격·폰트 확대, 기관명 폭 축소 */
   .labchk{letter-spacing:0;font-size:13px;font-weight:600;color:var(--sub);vertical-align:middle;margin-left:10px;cursor:pointer;white-space:nowrap;}
   .labchk input{width:16px;height:16px;vertical-align:-2px;cursor:pointer;}
+  .fixv{cursor:pointer;border-bottom:1px dashed var(--sub);}
+  .fixv:hover{color:#2f6fed;}
   .t-acct,.t-sym{table-layout:fixed;min-width:820px;}
   .t-acct td,.t-acct th,.t-sym td,.t-sym th{overflow:hidden;text-overflow:ellipsis;}
   .t-acct td.nm,.t-acct th.nm,.t-sym td.nm,.t-sym th.nm{min-width:0;max-width:none;}
@@ -189,7 +191,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.47</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.48</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -524,7 +526,7 @@ function renderSummary(){
 function renderAcct(){
   const g=document.createElement("div"); g.className="grid";
   const DLAB=prevTradeLabel();
-  PORT.accounts.forEach(acc=>{
+  PORT.accounts.forEach((acc,ai)=>{
     const s=sumAccount(acc), isBank=acc.type==="은행";
     const sorted=applySort((acc.holdings||[]).map(h=>({h,c:calc(h)})).filter(o=>passFilter(o.c.pnlPct)), o=>metricOf(o.c,o.h,SORT.key));
     const isDomItem=o=>o.c.fixed||(o.h.symbol&&isDom(o.h.symbol)); // 고정자산(예금 등)도 국내로 취급
@@ -542,7 +544,7 @@ function renderAcct(){
       return `<tr>
         <td class="nm"><div class="t" title="${esc(h.name||h.symbol)}">${esc(shortName(h.name||h.symbol))}${badge(c.source,c.fxOk,c.q)}</div><div class="c">${sub}</div></td>
         <td>${qty}</td><td>${curCell}</td><td>${buy}</td>
-        <td class="b">${won(c.valKRW)}</td>
+        <td class="b">${c.fixed?`<span class="fixv" data-fixv="${ai},${(acc.holdings||[]).indexOf(h)}" title="눌러서 평가액 입력">${won(c.valKRW)} ✎</span>`:won(c.valKRW)}</td>
         <td>${pr}</td><td>${c.dayKRW===0?"0":`<span class="${cls(c.dayKRW)}">${signWon(c.dayKRW)}</span>`}</td><td class="b">${pa}</td>
         <td>${won(c.costKRW)}</td></tr>`;
     }).join("");
@@ -1204,6 +1206,18 @@ async function showBrief(){
   $("#briefKakaoTxt").textContent="카톡 요약("+BRIEF_KAKAO.length+"자): "+BRIEF_KAKAO;
 }
 $("#briefBtn").onclick=showBrief;
+// 26-12-14 이사님 「내가 평가액을 입력할 수 있게」: 고정자산(랩·예금·펀드 등) 평가액 칸을 눌러 바로 고침. 원금은 그대로 둔다
+document.addEventListener("click",function(e){
+  const t=e.target.closest("[data-fixv]"); if(!t) return;
+  const [ai,hi]=t.dataset.fixv.split(",").map(Number); const acc=PORT.accounts[ai], h=acc&&acc.holdings&&acc.holdings[hi]; if(!h) return;
+  const c=calc(h);
+  const v=prompt((acc.name+" · "+(h.name||""))+"\n새 평가액(원)을 넣으세요\n지금 "+won(c.valKRW)+" · 원금 "+won(c.costKRW), String(Math.round(c.valKRW)));
+  if(v==null) return;
+  const n=Number(String(v).replace(/[,\s원]/g,"")); if(!isFinite(n)||n<0){ alert("숫자로 넣어 주세요"); return; }
+  if(h.cost==null) h.cost=Math.round(c.costKRW);   // 원금 고정(평가액만 바뀌게)
+  h.fixedValue=Math.round(n); delete h.qty; delete h.avgPrice;
+  saveLocal(); render();
+});
 $("#labIn").onchange=function(){ try{ localStorage.setItem("asset_lab_in", this.checked?"1":"0"); }catch(e){} render(); };
 $("#briefClose").onclick=()=>$("#briefModal").classList.remove("on");
 $("#briefKakao").onclick=async()=>{
