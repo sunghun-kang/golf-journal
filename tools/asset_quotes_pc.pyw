@@ -15,8 +15,16 @@ os.makedirs(LOGDIR, exist_ok=True)
 buf = io.StringIO()
 ok = True
 with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+    sys.path.insert(0, HERE)
+    # 26-12-14 이사님: 증권사 잔고로 보유수량 먼저 맞춤(키 없으면 조용히 건너뜀 · 실패해도 시세 중계는 계속)
     try:
-        sys.path.insert(0, HERE)
+        import asset_holdings_sync
+        print("잔고:", end=" ")
+        asset_holdings_sync.main()
+    except Exception:
+        print("잔고 맞춤 실패")
+        traceback.print_exc()
+    try:
         import asset_quotes_relay
         asset_quotes_relay.main()
     except SystemExit as e:
