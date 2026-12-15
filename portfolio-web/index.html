@@ -198,7 +198,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.63</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.64</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -1213,6 +1213,11 @@ function briefDay(it){ const usdC=it.cur==="USD", v=usdC?Math.round(it.dayN*100)
   return {txt:usdC?(v>0?"+":"−")+"$"+usd(Math.abs(v)):signWon(v)+"원",col}; }
 // 26-12-15 이사님: 매수가 = 계좌들의 평단을 수량으로 가중 평균(달러 종목은 달러)
 function briefBuy(it){ if(!it.bq) return "—"; const v=it.bc/it.bq; return it.cur==="USD"?"$"+usd(v):won(Math.round(v))+"원"; }
+// 26-12-15 이사님: 현재가 − 매수가(1주) · 아래 줄은 매수가 대비 %
+function briefGap(it){ if(!it.bq) return {txt:"—",col:"#9ca3af"}; const b=it.bc/it.bq, g=it.price-b, usdC=it.cur==="USD";
+  const v=usdC?Math.round(g*100)/100:Math.round(g), a=Math.abs(v), t=usdC?"$"+usd(a):won(a), pc=b?(g/b*100):0;
+  const sub='<div style="font-size:10px;line-height:1.2">'+(pc>0?"+":"")+pc.toFixed(1)+'%</div>';
+  if(v>0) return {txt:"▲ "+t+sub,col:"#dc2626"}; if(v<0) return {txt:"▼ "+t+sub,col:"#2563eb"}; return {txt:"0"+sub,col:"#4b5563"}; }
 function briefPx(it){ return it.cur==="USD"?"$"+usd(it.price):won(it.price)+"원"; }
 function briefPct(p){ const v=Math.round(p*100)/100;
   if(v>0) return {txt:"▲ +"+v.toFixed(2)+"%",col:"#dc2626"};
@@ -1233,8 +1238,8 @@ async function showBrief(){
   const td='style="padding:4px 6px;line-height:1.35;border-bottom:1px solid #e5e7eb;';
   const row=i=>{ const p=briefPct(i.pct); return '<tr><td '+td+'text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(shortName(i.name))+' <span style="color:#9ca3af;font-size:11px">'+esc(i.sym)+'</span>'+(i.stale?' <span style="color:#b45309;font-size:11px">옛 시세</span>':'')+'</td>'
     +'<td '+td+'text-align:right;white-space:nowrap">'+(i.qty?i.qty.toLocaleString("ko-KR",{maximumFractionDigits:4}):"—")+(i.parts.length>1?'<div style="font-size:10px;color:#9ca3af;line-height:1.2;white-space:normal">'+esc(i.parts.join(" + "))+'</div>':'')+'</td>'
-    +'<td '+td+'text-align:right;font-weight:bold;white-space:nowrap">'+briefPx(i)+'</td><td '+td+'text-align:right;white-space:nowrap;color:'+briefChg(i).col+'">'+briefChg(i).txt+'</td><td '+td+'text-align:right;white-space:nowrap;color:#475569">'+briefBuy(i)+'</td><td '+td+'text-align:right;font-weight:bold;white-space:nowrap;color:'+briefDay(i).col+'">'+briefDay(i).txt+'</td><td '+td+'text-align:right;font-weight:bold;white-space:nowrap;color:'+p.col+'">'+p.txt+'</td></tr>'; };
-  const grp=(t,arr)=>arr.length?'<tr><td colspan="7" style="padding:6px;text-align:left;background:#f8fafc;font-weight:bold;font-size:13px;color:#475569">'+t+' '+arr.length+'종목</td></tr>'+arr.map(row).join(""):"";
+    +'<td '+td+'text-align:right;font-weight:bold;white-space:nowrap">'+briefPx(i)+'</td><td '+td+'text-align:right;white-space:nowrap;color:'+briefChg(i).col+'">'+briefChg(i).txt+'</td><td '+td+'text-align:right;white-space:nowrap;color:'+briefGap(i).col+'">'+briefGap(i).txt+'</td><td '+td+'text-align:right;white-space:nowrap;color:#475569">'+briefBuy(i)+'</td><td '+td+'text-align:right;font-weight:bold;white-space:nowrap;color:'+briefDay(i).col+'">'+briefDay(i).txt+'</td><td '+td+'text-align:right;font-weight:bold;white-space:nowrap;color:'+p.col+'">'+p.txt+'</td></tr>'; };
+  const grp=(t,arr)=>arr.length?'<tr><td colspan="8" style="padding:6px;text-align:left;background:#f8fafc;font-weight:bold;font-size:13px;color:#475569">'+t+' '+arr.length+'종목</td></tr>'+arr.map(row).join(""):"";
   // 뉴스: 오늘 기사 있는 종목만, 많이 움직인 차례
   const withNews=[...items].filter(i=>(news[i.sym]||[]).some(a=>now-a.t<24*3600*1000)).sort((a,b)=>Math.abs(b.pct)-Math.abs(a.pct));
   let nh="";
@@ -1252,7 +1257,7 @@ async function showBrief(){
     +'<div class="bhead"><div class="btop" style="background:#1e293b;color:#ffffff;padding:16px 18px;border-radius:10px 10px 0 0"><div style="font-size:13px;opacity:.85">'+ds+'</div><div style="font-size:19px;font-weight:bold">[AI 포트폴리오 모닝 브리핑]</div></div>'
     +'<div style="background:#f8fafc;border-left:4px solid #3b82f6;padding:12px 16px;margin:12px 0 0;font-size:14px">'+sumTxt+'</div></div>'
     +'<div style="font-weight:bold;font-size:16px;margin:16px 0 6px">1. 종목별 시세</div>'
-    +'<table style="width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed"><colgroup><col><col style="width:10%"><col style="width:12%"><col style="width:13%"><col style="width:12%"><col style="width:15%"><col style="width:12%"></colgroup><tr style="background:#f1f5f9"><th style="padding:8px 6px;text-align:left">종목명(티커)</th><th style="padding:8px 6px;text-align:right">보유수량<div style="font-size:10px;font-weight:normal;color:#64748b">전 계좌 합</div></th><th style="padding:8px 6px;text-align:right">최근 종가</th><th style="padding:8px 6px;text-align:right">전일 대비(1주)</th><th style="padding:8px 6px;text-align:right">매수가<div style="font-size:10px;font-weight:normal;color:#64748b">평균 단가</div></th><th style="padding:8px 6px;text-align:right">금액<div style="font-size:10px;font-weight:normal;color:#64748b">전 계좌 합</div></th><th style="padding:8px 6px;text-align:right">등락률</th></tr>'
+    +'<table style="width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed"><colgroup><col><col style="width:9%"><col style="width:11%"><col style="width:11%"><col style="width:12%"><col style="width:11%"><col style="width:13%"><col style="width:10%"></colgroup><tr style="background:#f1f5f9"><th style="padding:8px 6px;text-align:left">종목명(티커)</th><th style="padding:8px 6px;text-align:right">보유수량<div style="font-size:10px;font-weight:normal;color:#64748b">전 계좌 합</div></th><th style="padding:8px 6px;text-align:right">최근 종가</th><th style="padding:8px 6px;text-align:right">전일 대비(1주)</th><th style="padding:8px 6px;text-align:right">현재가<br>−매수가<div style="font-size:10px;font-weight:normal;color:#64748b">1주</div></th><th style="padding:8px 6px;text-align:right">매수가<div style="font-size:10px;font-weight:normal;color:#64748b">평균 단가</div></th><th style="padding:8px 6px;text-align:right">금액<div style="font-size:10px;font-weight:normal;color:#64748b">전 계좌 합</div></th><th style="padding:8px 6px;text-align:right">등락률</th></tr>'
     +grp("국내",dom)+grp("해외",frn)+'</table>'
     +'<div style="font-weight:bold;font-size:16px;margin:20px 0 0">2. 종목별 오늘 뉴스</div>'
     +(nh||'<div style="padding:12px 0;color:#6b7280;font-size:13px">최근 24시간 안의 기사가 아직 없어요'+(nd&&nd.t?' (뉴스 '+fmtStamp(nd.t).slice(-5)+' 기준)':'')+'</div>')
