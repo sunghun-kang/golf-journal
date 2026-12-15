@@ -198,7 +198,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.67</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.68</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -1209,10 +1209,10 @@ function briefChg(it){ const c=it.chg; if(c==null||!isFinite(c)) return {txt:"�
 // 금액 칸: 달러 종목은 달러로(이사님 26-12-14)
 function briefDay(it){ const usdC=it.cur==="USD", v=usdC?Math.round(it.dayN*100)/100:Math.round(it.day);
   const col=v>0?"#dc2626":v<0?"#2563eb":"#4b5563";
-  if(v===0) return {txt:usdC?"$0.00":"0원",col};
-  return {txt:usdC?(v>0?"+":"−")+"$"+usd(Math.abs(v)):signWon(v)+"원",col}; }
+  if(v===0) return {txt:usdC?"$0.00":"0",col};
+  return {txt:usdC?(v>0?"+":"−")+"$"+usd(Math.abs(v)):signWon(v),col}; }
 // 26-12-15 이사님: 매수가 = 계좌들의 평단을 수량으로 가중 평균(달러 종목은 달러)
-function briefBuy(it){ if(!it.bq) return "—"; const v=it.bc/it.bq; return it.cur==="USD"?"$"+usd(v):won(Math.round(v))+"원"; }
+function briefBuy(it){ if(!it.bq) return "—"; const v=it.bc/it.bq; return it.cur==="USD"?"$"+usd(v):won(Math.round(v)); }
 // 26-12-15 이사님: 현재가 − 매수가(1주) · 아래 줄은 매수가 대비 %
 function briefGap(it){ if(!it.bq) return {txt:"—",col:"#9ca3af",pct:"—"}; const b=it.bc/it.bq, g=it.price-b, usdC=it.cur==="USD";
   const v=usdC?Math.round(g*100)/100:Math.round(g), a=Math.abs(v), t=usdC?"$"+usd(a):won(a), pc=b?(g/b*100):0;
@@ -1220,7 +1220,7 @@ function briefGap(it){ if(!it.bq) return {txt:"—",col:"#9ca3af",pct:"—"}; co
   if(v>0) return {txt:"▲ "+t,col:"#dc2626",pct:pt}; if(v<0) return {txt:"▼ "+t,col:"#2563eb",pct:pt}; return {txt:"0",col:"#4b5563",pct:pt}; }
 // 26-12-15 이사님: 평가금액 = 보유수량 × 최근 종가(전 계좌 합 · 달러 종목은 달러)
 function briefVal(it){ if(!it.qty) return "—"; const v=it.qty*it.price; return it.cur==="USD"?"$"+usd(Math.round(v*100)/100):won(Math.round(v)); }
-function briefPx(it){ return it.cur==="USD"?"$"+usd(it.price):won(it.price)+"원"; }
+function briefPx(it){ return it.cur==="USD"?"$"+usd(it.price):won(it.price); }
 function briefPct(p){ const v=Math.round(p*100)/100;
   if(v>0) return {txt:"▲ +"+v.toFixed(2)+"%",col:"#dc2626"};
   if(v<0) return {txt:"▼ "+v.toFixed(2)+"%",col:"#2563eb"};
