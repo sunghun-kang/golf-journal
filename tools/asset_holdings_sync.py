@@ -292,7 +292,7 @@ def merge_account(acc, items):
             a = agg[s]
             nq, na = num(a["qty"]), num(a["amt"] / a["qty"])
             if float(h.get("qty") or 0) != nq or abs(float(h.get("avgPrice") or 0) - na) > 1e-6:
-                log.append("  고침 %s %s: 수량 %s→%s" % (s, h.get("name") or s, h.get("qty"), nq))
+                log.append("  고침 %s %s: 수량 %s→%s · 평단 %s→%s" % (s, h.get("name") or s, h.get("qty"), nq, h.get("avgPrice"), na))
             n2 = dict(h)
             n2["qty"], n2["avgPrice"] = nq, na
             res.append(n2)
