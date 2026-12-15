@@ -198,7 +198,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.61</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.62</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -1314,7 +1314,9 @@ $("#fltLoss").onclick=()=>{ FILTER.side=FILTER.side==="loss"?"":"loss"; syncFilt
 $("#fltThr").onchange=e=>{ FILTER.thr=Number(e.target.value)||0; render(); };
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));t.classList.add("active");VIEW=t.dataset.view;render();});
 
-function loadEmbedded(){ PORT=JSON.parse(JSON.stringify(EMBEDDED)); saveLocal(); }
+// 26-12-15: 빈 기기(새 브라우저)가 내장본을 「지금 시각」으로 서버에 올려 최신 보유내역(증권사 자동 반영분)을 덮어씀
+// → 내장본은 이 기기에만 두고 서버엔 안 올린다. 시각도 비워 두어 서버 것을 받게 한다.
+function loadEmbedded(){ PORT=JSON.parse(JSON.stringify(EMBEDDED)); ASYNCING=true; saveLocal(); ASYNCING=false; try{localStorage.removeItem("asset_port_at");}catch(e){} }
 // 저장된 시세(캐시)나 스냅샷으로 QUOTES/FX를 즉시 채워 첫 화면을 바로 그림
 function seedQuotes(){
   const cache=(()=>{try{return JSON.parse(localStorage.getItem(CACHE_KEY)||"null");}catch(e){return null;}})();
