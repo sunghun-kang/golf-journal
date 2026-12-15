@@ -168,6 +168,11 @@ def yahoo_one(sym):
             m = raw["chart"]["result"][0]["meta"]
             p = m.get("regularMarketPrice")
             pv = m.get("chartPreviousClose") or m.get("previousClose") or p
+            mt = m.get("regularMarketTime") or 0
+            if p and mt and time.time() - mt > 5 * 86400:
+                # 26-12-15: 하이젠알앤엠(160190.KQ)에 야후가 2024-07 값(9,940)을 줘서 앱에 옛 값이 「지금 시세」로 뜸
+                print("야후 옛 값 버림", sym, time.strftime("%Y-%m-%d", time.localtime(mt)))
+                return sym, None
             if p:
                 return sym, {"price": p, "prevClose": pv, "change": p - pv, "changePct": (p - pv) / pv * 100 if pv else 0,
                              "currency": m.get("currency") or "USD", "source": "yahoo",
@@ -177,6 +182,44 @@ def yahoo_one(sym):
     if not sym.endswith(".KS"):
         print("야후 실패", sym, err)
     return sym, None
+
+
+def kis_quotes(codes):
+    """26-12-15: PC 에 한투 키(brokers.json)가 있으면 네이버가 못 준 국내 시세를 한투 현재가로 받는다(조회 전용)."""
+    out = {}
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import asset_holdings_sync as S
+        c = (S.load_json(S.CFG, {}) or {}).get("kis") or {}
+        if not (c.get("appkey") and c.get("appsecret")) or not codes:
+            return out
+        tk = S.token("kis", lambda: S.kis_issue(c))
+    except Exception as e:
+        print("한투 시세 준비 실패", e)
+        return out
+    for code in codes:
+        h = {"authorization": "Bearer " + tk, "appkey": c["appkey"], "appsecret": c["appsecret"],
+             "tr_id": "FHKST01010100", "custtype": "P"}
+        url = S.KIS + "/uapi/domestic-stock/v1/quotations/inquire-price?" + urllib.parse.urlencode(
+            {"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": code})
+        for k in range(3):
+            time.sleep(0.6)
+            try:
+                d, _ = S.http(url, "GET", h)
+                o = d.get("output") or {}
+                p, ch = numf(o.get("stck_prpr")), numf(o.get("prdy_vrss"))
+                if p:
+                    out[code] = {"price": p, "prevClose": p - ch, "change": ch, "changePct": numf(o.get("prdy_ctrt")),
+                                 "currency": "KRW", "source": "kis",
+                                 "at": time.strftime("%Y-%m-%dT%H:%M:%S+0900")}
+                break
+            except Exception as e:
+                if ("EGW00215" in str(e) or "EGW00201" in str(e)) and k < 2:
+                    time.sleep(2)
+                    continue
+                print("한투 시세 실패", code, str(e)[:80])
+                break
+    return out
 
 
 def main():
@@ -189,6 +232,14 @@ def main():
     for s in dom:
         if bare(s) in kr:
             quotes[s] = kr[bare(s)]
+    k_miss = [bare(s) for s in dom if s not in quotes]
+    if k_miss:
+        kq = kis_quotes(k_miss)
+        for s in dom:
+            if s not in quotes and bare(s) in kq:
+                quotes[s] = kq[bare(s)]
+        if kq:
+            print("국내 한투 보강", len(kq), "/", len(k_miss))
     with ThreadPoolExecutor(8) as ex:
         for s, q in ex.map(yahoo_one, us + ["USDKRW=X"]):
             if q:

@@ -120,12 +120,14 @@ def H(sym, name, qty, avg):
 KIS = "https://openapi.koreainvestment.com:9443"
 
 
+def kis_issue(c):
+    d, _ = http(KIS + "/oauth2/tokenP", "POST", {"Accept": "text/plain", "charset": "UTF-8"},
+                {"grant_type": "client_credentials", "appkey": c["appkey"], "appsecret": c["appsecret"]})
+    return d["access_token"], 23 * 3600
+
+
 def kis_fetch(c):
-    def issue():
-        d, _ = http(KIS + "/oauth2/tokenP", "POST", {"Accept": "text/plain", "charset": "UTF-8"},
-                    {"grant_type": "client_credentials", "appkey": c["appkey"], "appsecret": c["appsecret"]})
-        return d["access_token"], 23 * 3600
-    tk = token("kis", issue)
+    tk = token("kis", lambda: kis_issue(c))
     acct = c["account"].replace("-", "")
     cano, prd = acct[:8], acct[8:10] or "01"
 
