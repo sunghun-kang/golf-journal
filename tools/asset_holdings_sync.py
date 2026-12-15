@@ -134,7 +134,15 @@ def kis_fetch(c):
         for _ in range(20):
             h = {"authorization": "Bearer " + tk, "appkey": c["appkey"], "appsecret": c["appsecret"],
                  "tr_id": trid, "custtype": "P", "tr_cont": cont}
-            d, rh = http(KIS + path + "?" + urllib.parse.urlencode(params), "GET", h)
+            for k in range(4):  # 신규 고객은 초당 호출 제한이 빡빡하다(EGW00215) — 쉬었다 다시
+                time.sleep(1.2)
+                try:
+                    d, rh = http(KIS + path + "?" + urllib.parse.urlencode(params), "GET", h)
+                    break
+                except RuntimeError as e:
+                    if "EGW00215" not in str(e) or k == 3:
+                        raise
+                    time.sleep(2 * (k + 1))
             if str(d.get("rt_cd", "0")) != "0":
                 raise RuntimeError("KIS %s %s" % (d.get("msg_cd"), d.get("msg1")))
             o1 = d.get("output1") or []
@@ -316,7 +324,8 @@ def main():
     cfg = load_json(CFG, {})
     fetchers = [("kis", kis_fetch, ("appkey", "appsecret")), ("nh", nh_fetch, ("appkey", "appsecret")),
                 ("toss", toss_fetch, ("client_id", "client_secret"))]
-    result, notes = {}, []
+    result, notes, dry = {}, [], set()
+    allow = cfg.get("apply_brokers")  # 있으면 여기 든 증권사만 실제로 반영(나머지는 미리보기만)
     for name, fn, need in fetchers:
         c = cfg.get(name) or {}
         if not all(c.get(k) for k in need):
@@ -324,6 +333,8 @@ def main():
         try:
             got = fn(c)
             result.update(got)
+            if isinstance(allow, list) and name not in allow:
+                dry.update(got.keys())
             notes.append("%s OK(%s)" % (name, ", ".join("%s %d종목" % (k, len(v)) for k, v in got.items())))
         except Exception as e:
             if "401" in str(e):
@@ -346,8 +357,11 @@ def main():
         if not items and old_n:
             lines.append("[%s] 증권사가 0종목을 돌려줌(앱 %d종목) — 안전을 위해 손대지 않음" % (acc_name, old_n))
             continue
+        if acc_name in dry:
+            acc = json.loads(json.dumps(acc))  # 사본에만 맞춰 본다 — 서버엔 안 씀
         lg = merge_account(acc, items)
-        lines.append("[%s] %d종목 → %d종목" % (acc_name, old_n, sum(1 for h in acc["holdings"] if h.get("symbol"))))
+        lines.append("[%s]%s %d종목 → %d종목" % (acc_name, " (미리보기만)" if acc_name in dry else "", old_n,
+                                              sum(1 for h in acc["holdings"] if h.get("symbol"))))
         lines += lg
     changed = json.dumps(port, ensure_ascii=False, sort_keys=True) != before
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")

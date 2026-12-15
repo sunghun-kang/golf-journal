@@ -68,6 +68,8 @@ out = tk.Text(root, height=7, font=("맑은 고딕", 10), wrap="word", bg="#f8fa
 
 
 def save(quiet=False):
+    global cfg
+    cfg = load()  # 창을 연 뒤 다른 곳에서 바뀐 설정(apply 등)을 덮지 않게 파일에서 다시 읽는다
     for (k, f), e in ent.items():
         cfg.setdefault(k, {})[f] = e.get().strip()
     os.makedirs(DIR, exist_ok=True)
