@@ -198,7 +198,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.66</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.67</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -1219,7 +1219,7 @@ function briefGap(it){ if(!it.bq) return {txt:"—",col:"#9ca3af",pct:"—"}; co
   const pt=(pc>0?"+":"")+pc.toFixed(2)+"%";
   if(v>0) return {txt:"▲ "+t,col:"#dc2626",pct:pt}; if(v<0) return {txt:"▼ "+t,col:"#2563eb",pct:pt}; return {txt:"0",col:"#4b5563",pct:pt}; }
 // 26-12-15 이사님: 평가금액 = 보유수량 × 최근 종가(전 계좌 합 · 달러 종목은 달러)
-function briefVal(it){ if(!it.qty) return "—"; const v=it.qty*it.price; return it.cur==="USD"?"$"+usd(Math.round(v*100)/100):won(Math.round(v))+"원"; }
+function briefVal(it){ if(!it.qty) return "—"; const v=it.qty*it.price; return it.cur==="USD"?"$"+usd(Math.round(v*100)/100):won(Math.round(v)); }
 function briefPx(it){ return it.cur==="USD"?"$"+usd(it.price):won(it.price)+"원"; }
 function briefPct(p){ const v=Math.round(p*100)/100;
   if(v>0) return {txt:"▲ +"+v.toFixed(2)+"%",col:"#dc2626"};
