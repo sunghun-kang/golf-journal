@@ -187,7 +187,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.37 · 26-12-03</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.39 · 26-12-16</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -241,7 +241,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 </div>
 <div class="list" id="list"></div>
 </div>
-<div class="cal-wrap" id="cal-sec"><div class="cal-nav"><button onclick="calPrev()">&#8249;</button><span id="cal-title"></span><button onclick="calNext()">&#8250;</button></div><div class="cal-grid" id="cal-grid"></div></div>
+<div class="cal-wrap" id="cal-sec"><div class="cal-nav"><button onclick="calYear(-1)" title="1년 전">&laquo;</button><button onclick="calPrev()">&#8249;</button><span id="cal-title" onclick="calJump()" title="눌러서 연·월 바로 입력" style="cursor:pointer;text-decoration:underline dotted"></span><button onclick="calNext()">&#8250;</button><button onclick="calYear(1)" title="1년 뒤">&raquo;</button></div><div class="cal-grid" id="cal-grid"></div></div>
 
 <button id="snapBtn" onclick="snapShot()" title="현재 화면 캡처" style="position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:50;background:#1b3a1b;color:#fff;border:none;border-radius:50%;width:50px;height:50px;font-size:1.35rem;box-shadow:0 3px 10px rgba(0,0,0,0.35);cursor:pointer">📸</button>
 
@@ -249,7 +249,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
   <div class="modal">
     <h2 id="mtitle">새 기록 추가</h2>
     <div class="fr" style="display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap">
-      <div style="flex:0 0 106px"><label>날짜</label><input type="date" id="mDate"></div>
+      <div style="flex:0 0 140px"><label>날짜</label><div style="display:flex;gap:3px;align-items:stretch;position:relative"><input type="text" id="mDate" inputmode="numeric" autocomplete="off" placeholder="2016-05-03" onchange="mDateFix()" style="flex:1;min-width:0"><button type="button" onclick="mDatePick()" title="달력에서 고르기" style="flex:0 0 auto;padding:0 6px;border:1px solid #ccc;border-radius:6px;background:#f4f4f4;cursor:pointer">📅</button><input type="date" id="mDatePk" tabindex="-1" aria-hidden="true" onchange="document.getElementById('mDate').value=this.value" style="position:absolute;right:0;bottom:0;opacity:0;width:1px;height:1px;pointer-events:none"></div></div>
       <div style="flex:0 0 100px"><label>구분</label>
         <select id="mVt" onchange="mVtChanged()">
           <option value="">없음</option>
@@ -833,11 +833,11 @@ function photoRecMode(){ return photoByRec && photoCols===2; }
 function photoSetCols(c){ photoCols=c; if(photoRecMode()) photoIdx=photoRecRange(photoIdx).s; renderPhoto(); }
 function photoNav(d){
   if(!photoImgs.length) return;
-  if(photoRecMode()){
-    var g=photoRecRange(photoIdx);
-    var j=d>0 ? g.s+g.n : g.s-1;
-    if(j>=photoImgs.length) j=0; if(j<0) j=photoImgs.length-1;
-    photoIdx=photoRecRange(j).s; renderPhoto(); return;
+  if(photoRecMode()){   // 26-12-16 이사님 「2장 보기인데 4장 나오고 너무 작게」 → 기록 안에서 2장씩, 다 보면 옆 기록
+    var g=photoRecRange(photoIdx), j;
+    if(d>0){ j=photoIdx+2; if(j>=g.s+g.n){ j=g.s+g.n; if(j>=photoImgs.length) j=0; j=photoRecRange(j).s; } }
+    else { j=photoIdx-2; if(j<g.s){ j=g.s-1; if(j<0) j=photoImgs.length-1; var g2=photoRecRange(j); j=g2.s+Math.floor((g2.n-1)/2)*2; } }
+    photoIdx=j; renderPhoto(); return;
   }
   if(photoCols!==1) return;
   photoIdx=(photoIdx+d+photoImgs.length)%photoImgs.length; renderPhoto();
@@ -909,18 +909,22 @@ function renderPhoto(){
     setupPhotoGesture();
   } else if(photoRecMode()){
     var g=photoRecRange(photoIdx), it0=photoImgs[g.s]||{};
+    if(photoIdx<g.s||photoIdx>=g.s+g.n||(photoIdx-g.s)%2) photoIdx=g.s+Math.floor(Math.max(0,photoIdx-g.s)/2)*2;
+    var ps=photoIdx, pn=Math.min(2, g.s+g.n-ps);
     var recs=[]; photoImgs.forEach(function(p){ if(recs[recs.length-1]!==p.recIdx) recs.push(p.recIdx); });
-    nav.style.display = recs.length>1 ? 'flex':'none';
-    cnt.textContent=g.n+'장 · 기록 '+(recs.indexOf(it0.recIdx)+1)+' / '+recs.length;
+    nav.style.display = (recs.length>1||g.n>2) ? 'flex':'none';
+    cnt.textContent='기록 '+(recs.indexOf(it0.recIdx)+1)+' / '+recs.length+(g.n>2?' · '+(ps-g.s+1)+(pn>1?'~'+(ps-g.s+pn):'')+' / '+g.n+'장':' · '+g.n+'장');
     body.style.overflow='hidden'; body.style.display='flex'; body.style.flexDirection='column';
-    var cols=(g.n===3 && innerWidth>innerHeight) ? 3 : Math.min(g.n,2);   // PC(가로화면) 3장은 한 줄로
-    var rows=Math.ceil(g.n/cols), cells='';
-    for(var k=g.s;k<g.s+g.n;k++){
+    // 세로 사진 기준: 남는 화면이 넓으면 옆으로 2장, 좁고 길면(폰 세로) 위아래 2장 — 큰 쪽으로
+    var bw=innerWidth, bh=Math.max(200, innerHeight-170);
+    var cols=(pn<2) ? 1 : (bw >= bh*0.75 ? 2 : 1);
+    var rows=Math.ceil(pn/cols), cells='';
+    for(var k=ps;k<ps+pn;k++){
       cells+='<div style="min-width:0;min-height:0;display:flex;align-items:center;justify-content:center">'
         +'<img src="'+photoImgs[k].src+'" onclick="photoPick('+k+')" style="width:100%;height:100%;object-fit:contain;cursor:pointer"></div>';
     }
     photoTopCap(it0, '', '사진 누르면 1장 크게');
-    body.innerHTML=photoRecText(it0)+'<div id="photo-pair" style="flex:1;min-height:0;display:grid;grid-template-columns:repeat('+cols+',1fr);grid-template-rows:repeat('+rows+',minmax(0,1fr));gap:6px;padding:4px">'+cells+'</div>';
+    body.innerHTML=photoRecText(it0)+'<div id="photo-pair" style="flex:1;min-height:0;display:grid;grid-template-columns:repeat('+cols+',minmax(0,1fr));grid-template-rows:repeat('+rows+',minmax(0,1fr));gap:3px;padding:2px">'+cells+'</div>';
     ytEnrich(body.querySelector('.ptext'));
     // 폰: 좌우 스와이프로 옆 기록
     var pr=document.getElementById('photo-pair'), _sx=0;
@@ -1180,6 +1184,43 @@ function swTab(t){
   if(!isL) renderCal();
 }
 
+
+// ===== 날짜 직접 입력 + 달력 (V01.03.38, 26-12-16(수) 이사님 「날짜 직접입력도 가능하게 … 2016년 입력할려면 매우 힘듦」) =====
+// 받는 꼴: 2016-05-03 · 2016.5.3 · 2016/5/3 · 20160503 · 160503 · 16.5.3  → 2016-05-03
+function normDateStr(v){
+  var t=String(v||'').trim(); if(!t) return '';
+  var m=t.match(/^(\d{2}|\d{4})[.\-\/ ]+(\d{1,2})[.\-\/ ]+(\d{1,2})\.?$/), y, mo, d;
+  if(m){ y=+m[1]; mo=+m[2]; d=+m[3]; }
+  else if(/^\d{8}$/.test(t)){ y=+t.slice(0,4); mo=+t.slice(4,6); d=+t.slice(6,8); }
+  else if(/^\d{6}$/.test(t)){ y=+t.slice(0,2); mo=+t.slice(2,4); d=+t.slice(4,6); }
+  else return '';
+  if(y<100) y+=2000;
+  var dt=new Date(y,mo-1,d); if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d) return '';
+  return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+}
+function mDateFix(){ var el=document.getElementById('mDate'), n=normDateStr(el.value);
+  if(n){ el.value=n; el.style.borderColor=''; } else if(el.value.trim()){ el.style.borderColor='#d42020'; alert('날짜를 알아볼 수 없어요: '+el.value+'\n예) 2016-05-03 · 20160503 · 16.5.3'); } }
+function mDatePick(){ var pk=document.getElementById('mDatePk'); pk.value=normDateStr(document.getElementById('mDate').value)||todayKST();
+  try{ pk.showPicker(); }catch(e){ pk.focus(); pk.click(); } }
+// 달력 탭: 연 단위 이동 + 머리글 눌러 연·월 바로 입력
+function calYear(n){ calY+=n; renderCal(); }
+function calJump(){ var v=prompt('갈 연·월을 입력하세요\n예) 2016-05 · 2016.5 · 201605 · 2016', calY+'-'+String(calM+1).padStart(2,'0')); if(v==null) return;
+  var t=String(v).trim(), m=t.match(/^(\d{4})(?:[.\-\/ ]*(\d{1,2}))?/); if(!m){ alert('알아볼 수 없어요: '+t); return; }
+  var mo=m[2]?+m[2]:1; if(mo<1||mo>12){ alert('월이 이상해요: '+t); return; } calY=+m[1]; calM=mo-1; renderCal(); }
+// 📸 버튼 끌어서 옮기기(자리 기억) — 26-12-16 이사님 「캡쳐 아이콘 이동 안 돼서 불편」
+function snapDragInit(){
+  var b=document.getElementById('snapBtn'); if(!b||b._drag) return; b._drag=1;
+  try{ var sp=JSON.parse(localStorage.getItem('snapBtnPos')||'null'); if(sp){ b.style.left=Math.min(sp.x,innerWidth-54)+'px'; b.style.top=Math.min(sp.y,innerHeight-54)+'px'; b.style.right='auto'; b.style.bottom='auto'; } }catch(e){}
+  var st=null, moved=false;
+  b.style.touchAction='none';
+  b.addEventListener('pointerdown',function(e){ var r=b.getBoundingClientRect(); st={x:e.clientX,y:e.clientY,l:r.left,t:r.top}; moved=false; try{b.setPointerCapture(e.pointerId);}catch(_){} });
+  b.addEventListener('pointermove',function(e){ if(!st) return; var dx=e.clientX-st.x, dy=e.clientY-st.y; if(!moved && Math.abs(dx)+Math.abs(dy)<8) return; moved=true;
+    var x=Math.max(0,Math.min(innerWidth-b.offsetWidth,st.l+dx)), y=Math.max(0,Math.min(innerHeight-b.offsetHeight,st.t+dy));
+    b.style.left=x+'px'; b.style.top=y+'px'; b.style.right='auto'; b.style.bottom='auto'; });
+  b.addEventListener('pointerup',function(){ if(st&&moved){ try{ localStorage.setItem('snapBtnPos',JSON.stringify({x:parseFloat(b.style.left),y:parseFloat(b.style.top)})); }catch(_){} } st=null; });
+  b.addEventListener('click',function(e){ if(moved){ e.stopImmediatePropagation(); e.preventDefault(); moved=false; } },true);
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',snapDragInit); else setTimeout(snapDragInit,0);
 function calPrev(){ calM--; if(calM<0){calM=11;calY--;} renderCal(); }
 function calNext(){ calM++; if(calM>11){calM=0;calY++;} renderCal(); }
 
@@ -1822,7 +1863,7 @@ function themeExtraPull(cb){
 
 function closeOv(){document.getElementById('ov').classList.remove('open');}
 function saveMod(){
-  var date=document.getElementById('mDate').value;
+  var date=normDateStr(document.getElementById('mDate').value);
   var title=document.getElementById('mTitle').value.trim();
   if(!date){alert('날짜는 필수!');return;}
   if(!title){alert('키워드는 필수!');return;}
@@ -2044,7 +2085,7 @@ function scMemoHoles(memo, sc){
 }
 function scoreMemoToHoles(){
   scoreCollect();
-  var sc=pendingScore, date=document.getElementById('mDate').value, selfId=(editIdx>=0&&data[editIdx])?data[editIdx].id:null;
+  var sc=pendingScore, date=normDateStr(document.getElementById('mDate').value), selfId=(editIdx>=0&&data[editIdx])?data[editIdx].id:null;
   var cands=[{src:'이 기록 메모', memo:document.getElementById('mMemo').value}];
   data.forEach(function(r){ if(r && r.id!==selfId && r.date===date && r.memo && String(r.id).indexOf('__')!==0) cands.push({src:(r.title||'').split('\n')[0].slice(0,30)||r.date, memo:r.memo}); });
   var best=null;
