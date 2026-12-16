@@ -187,7 +187,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.40 · 26-12-16</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.41 · 26-12-16</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -249,7 +249,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
   <div class="modal">
     <h2 id="mtitle">새 기록 추가</h2>
     <div class="fr" style="display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap">
-      <div style="flex:0 0 140px"><label>날짜</label><div style="display:flex;gap:3px;align-items:stretch;position:relative"><input type="text" id="mDate" inputmode="numeric" autocomplete="off" placeholder="2016-05-03" onchange="mDateFix()" style="flex:1;min-width:0"><button type="button" onclick="mDatePick()" title="달력에서 고르기" style="flex:0 0 auto;padding:0 6px;border:1px solid #ccc;border-radius:6px;background:#f4f4f4;cursor:pointer">📅</button><input type="date" id="mDatePk" tabindex="-1" aria-hidden="true" onchange="document.getElementById('mDate').value=this.value" style="position:absolute;right:0;bottom:0;opacity:0;width:1px;height:1px;pointer-events:none"></div></div>
+      <div style="flex:0 0 140px"><label>날짜</label><div style="display:flex;gap:3px;align-items:stretch;position:relative"><input type="text" id="mDate" inputmode="numeric" autocomplete="off" placeholder="2016-05-03" onchange="mDateFix()" style="flex:1;min-width:0"><button type="button" onclick="mDatePick()" title="달력에서 고르기" style="flex:0 0 auto;padding:0 6px;border:1px solid #ccc;border-radius:6px;background:#f4f4f4;cursor:pointer">📅</button></div></div>
       <div style="flex:0 0 100px"><label>구분</label>
         <select id="mVt" onchange="mVtChanged()">
           <option value="">없음</option>
@@ -1203,9 +1203,43 @@ function normDateStr(v){
 }
 function mDateFix(){ var el=document.getElementById('mDate'), n=normDateStr(el.value);
   if(n){ el.value=n; el.style.borderColor=''; } else if(el.value.trim()){ el.style.borderColor='#d42020'; alert('날짜를 알아볼 수 없어요: '+el.value+'\n예) 2016-05-03 · 20160503 · 16.5.3'); } }
-function mDatePick(){ var pk=document.getElementById('mDatePk'); pk.value=normDateStr(document.getElementById('mDate').value)||todayKST();
-  try{ pk.showPicker(); }catch(e){ pk.focus(); pk.click(); } }
-// 달력 탭: 연 단위 이동 + 머리글 눌러 연·월 바로 입력
+// 📅 = 앱 자체 날짜 고르기 창(26-12-16 이사님 「년 이동 아직 안 됨, >> << 안 나옴」 — 폰 기본 달력엔 단추를 못 넣음)
+//  « » 1년 · ‹ › 1달 · 머리 「2016년 5월」 누르면 연·월 입력 · 날짜 누르면 넣고 닫힘
+var _dp={el:null,y:0,m:0};
+function datePop(el){
+  var v=normDateStr(el.value)||todayKST(); _dp.el=el; _dp.y=+v.slice(0,4); _dp.m=+v.slice(5,7)-1; _dp.sel=normDateStr(el.value);
+  var ov=document.getElementById('dpOv');
+  if(!ov){ ov=document.createElement('div'); ov.id='dpOv';
+    ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center';
+    ov.addEventListener('click',function(e){ if(e.target===ov) ov.style.display='none'; });
+    document.body.appendChild(ov); }
+  var vw=Math.min(innerWidth, document.documentElement.clientWidth||innerWidth); ov.style.width=vw+'px'; ov.style.right='auto';   // 화면 폭이 넓게 잡힌 폰에서도 보이는 폭 가운데
+  ov.style.display='flex'; datePopDraw();
+}
+function datePopGo(dy,dm){ _dp.m+=dm; _dp.y+=dy; while(_dp.m<0){_dp.m+=12;_dp.y--;} while(_dp.m>11){_dp.m-=12;_dp.y++;} datePopDraw(); }
+function datePopJump(){ var v=prompt('갈 연·월을 입력하세요\n예) 2016-05 · 2016.5 · 201605 · 2016', _dp.y+'-'+String(_dp.m+1).padStart(2,'0')); if(v==null) return;
+  var m=String(v).trim().match(/^(\d{4})(?:[.\-\/ ]*(\d{1,2}))?/); if(!m){ alert('알아볼 수 없어요: '+v); return; }
+  var mo=m[2]?+m[2]:_dp.m+1; if(mo<1||mo>12){ alert('월이 이상해요: '+v); return; } _dp.y=+m[1]; _dp.m=mo-1; datePopDraw(); }
+function datePopSet(ds){ _dp.el.value=ds; _dp.el.style.borderColor=''; try{ _dp.el.dispatchEvent(new Event('change')); }catch(e){} document.getElementById('dpOv').style.display='none'; }
+function datePopDraw(){
+  var y=_dp.y, m=_dp.m, today=todayKST(), B='background:#1b3a1b;color:#fff;border:none;border-radius:6px;padding:6px 0;font-size:1.05rem;cursor:pointer;width:40px';
+  var h='<div style="background:#fff;border-radius:12px;padding:12px;width:min(340px,92%);box-shadow:0 6px 24px rgba(0,0,0,.3)">'
+   +'<div style="display:flex;align-items:center;gap:4px;margin-bottom:8px">'
+   +'<button style="'+B+'" onclick="datePopGo(-1,0)" title="1년 전">&laquo;</button><button style="'+B+'" onclick="datePopGo(0,-1)" title="1달 전">&#8249;</button>'
+   +'<span onclick="datePopJump()" title="눌러서 연·월 입력" style="flex:1;text-align:center;font-weight:700;color:#1b3a1b;cursor:pointer;text-decoration:underline dotted">'+y+'년 '+(m+1)+'월</span>'
+   +'<button style="'+B+'" onclick="datePopGo(0,1)" title="1달 뒤">&#8250;</button><button style="'+B+'" onclick="datePopGo(1,0)" title="1년 뒤">&raquo;</button></div>'
+   +'<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:0.9rem">';
+  ['일','월','화','수','목','금','토'].forEach(function(d,i){ h+='<div style="font-weight:700;padding:4px 0;color:'+(i===0?'#d42020':i===6?'#1a8a1a':'#555')+'">'+d+'</div>'; });
+  var first=new Date(y,m,1).getDay(), last=new Date(y,m+1,0).getDate();
+  for(var i=0;i<first;i++) h+='<div></div>';
+  for(var d=1;d<=last;d++){ var ds=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'), dw=(first+d-1)%7, hol=(typeof HOLIDAYS!=='undefined'&&HOLIDAYS.has(ds));
+    var bg=ds===_dp.sel?'#1b3a1b':ds===today?'#e3f0e3':'transparent', fg=ds===_dp.sel?'#fff':(dw===0||hol)?'#d42020':dw===6?'#1a8a1a':'#222';
+    h+='<div onclick="datePopSet(\''+ds+'\')" style="padding:8px 0;border-radius:6px;cursor:pointer;background:'+bg+';color:'+fg+'">'+d+'</div>'; }
+  h+='</div><div style="display:flex;justify-content:space-between;margin-top:10px"><button onclick="datePopSet(todayKST())" style="border:1px solid #ccc;background:#f4f4f4;border-radius:6px;padding:6px 12px;cursor:pointer">오늘</button>'
+   +'<button onclick="document.getElementById(\'dpOv\').style.display=\'none\'" style="border:1px solid #ccc;background:#f4f4f4;border-radius:6px;padding:6px 12px;cursor:pointer">닫기</button></div></div>';
+  document.getElementById('dpOv').innerHTML=h;
+}
+function mDatePick(){ datePop(document.getElementById('mDate')); }
 function calYear(n){ calY+=n; renderCal(); }
 function calJump(){ var v=prompt('갈 연·월을 입력하세요\n예) 2016-05 · 2016.5 · 201605 · 2016', calY+'-'+String(calM+1).padStart(2,'0')); if(v==null) return;
   var t=String(v).trim(), m=t.match(/^(\d{4})(?:[.\-\/ ]*(\d{1,2}))?/); if(!m){ alert('알아볼 수 없어요: '+t); return; }
@@ -3768,7 +3802,7 @@ function saveTheme(){
       <h3 id="mtgFTitle" style="margin:0 0 12px;font-size:1.05rem">회의 추가</h3>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
         <label style="font-size:0.85rem;font-weight:700">종류<br><select id="mtgType" onchange="mtgTypeChange()" style="font-size:0.9rem;padding:5px 8px;border:1px solid #ccc;border-radius:6px;margin-top:3px"></select></label>
-        <label style="font-size:0.85rem;font-weight:700">날짜<br><input type="date" id="mtgDate" style="font-size:0.9rem;padding:5px 6px;border:1px solid #ccc;border-radius:6px;margin-top:3px"></label>
+        <label style="font-size:0.85rem;font-weight:700">날짜<br><input type="text" id="mtgDate" readonly onclick="datePop(this)" placeholder="날짜 누르기" style="cursor:pointer;width:118px;font-size:0.9rem;padding:5px 6px;border:1px solid #ccc;border-radius:6px;margin-top:3px"></label>
       </div>
       <label style="font-size:0.85rem;font-weight:700">참석자<br><input type="text" id="mtgAtt" placeholder="예: 회장님, 김상무, 박부장..." style="width:100%;box-sizing:border-box;font-size:0.9rem;padding:6px 8px;border:1px solid #ccc;border-radius:6px;margin:3px 0 10px"></label>
       <label style="font-size:0.85rem;font-weight:700">주요 보고내용<br><textarea id="mtgReport" rows="10" style="width:100%;box-sizing:border-box;font-size:0.9rem;padding:6px 8px;border:1px solid #ccc;border-radius:6px;margin:3px 0 10px;resize:vertical"></textarea></label>
