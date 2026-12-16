@@ -187,7 +187,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.39 · 26-12-16</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.40 · 26-12-16</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -847,6 +847,7 @@ var photoHideText=false, _ptTimer=null;
 function photoPick(i){ photoIdx=i; photoCols=1; photoHideText=true; renderPhoto(); }
 function photoToggleText(){ photoHideText=!photoHideText; renderPhoto(); }
 function photoImgClick(){   // 한 번 누름=본문 접기/펴기, 두 번(더블클릭 확대)이면 무시
+  var pi=document.getElementById('pimg'); if(pi && pi.dataset.z) return;   // 확대 중·손가락 둘 쓴 직후엔 안 접음(다시 그리면 확대 풀림)
   clearTimeout(_ptTimer);
   _ptTimer=setTimeout(function(){ photoToggleText(); }, 280);
 }
@@ -944,21 +945,23 @@ function renderPhoto(){
 // 사진 확대: 두손가락 핀치 / 마우스 휠 / 더블탭 · 확대 시 드래그 이동 · 1배율일 때만 좌우스와이프 넘김
 function setupPhotoGesture(){
   var wrap=document.getElementById('photo-zoom'), img=document.getElementById('pimg'); if(!wrap||!img) return;
-  var scale=1, tx=0, ty=0, sx=0, sy=0, swx=0, panning=false, pinchD=0, pinchS=1, lastTap=0;
-  function apply(){ img.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')'; }
+  // 26-12-16 이사님 「손으로 확대하고 손 놓으면 원래로 돌아감」: 두 손가락을 하나씩 뗄 때 두 번 누름(더블탭)으로 잘못 읽어 되돌렸음
+  //  + 뗀 뒤 click 이 본문 접기(다시 그림)로 가서 확대가 풀렸음 → 손가락 둘이 닿은 동작(multi)은 다 뗄 때까지 탭으로 안 셈 · 확대 중 한 번 누름은 본문 접기 안 함
+  var scale=1, tx=0, ty=0, sx=0, sy=0, swx=0, swy=0, panning=false, pinchD=0, pinchS=1, lastTap=0, multi=false, moved=false;
+  function apply(){ img.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')'; img.dataset.z=(scale>1.03||multi)?'1':''; }
   function reset(){ scale=1; tx=0; ty=0; apply(); }
   function dist(t){ return Math.hypot(t[0].clientX-t[1].clientX, t[0].clientY-t[1].clientY); }
   wrap.addEventListener('touchstart', function(e){
-    if(e.touches.length===2){ pinchD=dist(e.touches); pinchS=scale; panning=false; }
-    else if(e.touches.length===1){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; swx=sx; panning=(scale>1.03); }
+    if(e.touches.length>=2){ pinchD=dist(e.touches); pinchS=scale; panning=false; multi=true; img.dataset.z='1'; }
+    else if(e.touches.length===1){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; swx=sx; swy=sy; panning=(scale>1.03); moved=false; }
   }, {passive:false});
   wrap.addEventListener('touchmove', function(e){
     if(e.touches.length===2 && pinchD){ scale=Math.max(1,Math.min(5, pinchS*(dist(e.touches)/pinchD))); apply(); e.preventDefault(); }
-    else if(e.touches.length===1 && scale>1.03){ tx+=e.touches[0].clientX-sx; ty+=e.touches[0].clientY-sy; sx=e.touches[0].clientX; sy=e.touches[0].clientY; apply(); e.preventDefault(); }
+    else if(e.touches.length===1 && scale>1.03){ if(Math.abs(e.touches[0].clientX-swx)+Math.abs(e.touches[0].clientY-swy)>8) moved=true; tx+=e.touches[0].clientX-sx; ty+=e.touches[0].clientY-sy; sx=e.touches[0].clientX; sy=e.touches[0].clientY; apply(); e.preventDefault(); }
   }, {passive:false});
   wrap.addEventListener('touchend', function(e){
-    if(e.touches.length===0 && pinchD){ pinchD=0; if(scale<=1.03) reset(); }
-    if(e.changedTouches.length===1 && !panning){
+    if(multi){ if(e.touches.length===0){ pinchD=0; lastTap=0; if(scale<=1.03) reset(); setTimeout(function(){ multi=false; apply(); }, 400); } else if(e.touches.length===1){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; } return; }
+    if(e.changedTouches.length===1 && !(panning&&moved)){
       var dx=e.changedTouches[0].clientX-swx, now=Date.now();
       if(scale<=1.03 && Math.abs(dx)>45){ photoNav(dx<0?1:-1); return; }
       if(now-lastTap<300){ clearTimeout(_ptTimer); if(scale>1.03) reset(); else { scale=2.6; apply(); } lastTap=0; return; }
