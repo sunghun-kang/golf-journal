@@ -187,7 +187,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.43 · 26-12-21</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.44 · 26-12-22</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -339,6 +339,9 @@ function fetchTO(url, opts, ms){
 }
 var _syncMax='';
 var _syncBusy=false, _lastPullAt=0;
+// 저장 올리는 중(_pushBusy)·사진 고르기/AI 읽기·저장 직후(_quietUntil)엔 「돌아오면 새 버전 적용(새로고침)」을 안 함 (26-12-22)
+// 폰에서 🤖 AI편집 → 저장 알림 닫을 때 새 버전 새로고침이 끼어 메인으로 튀고, 올리던 저장이 끊겼음
+var _pushBusy=0, _quietUntil=0;
 function loadFromServer() {
   _syncBusy=true; _lastPullAt=Date.now();
   showSyncStatus('불러오는중...');
@@ -466,7 +469,10 @@ function pushRecord(rec){
   save();
   showSyncStatus('저장중...');
   _srvStripped=0;
+  pendUp(rec.id);   // 먼저 「밀린 저장」에 적어 둠 → 올리다 끊겨도 다음에 자동 재시도 (26-12-22)
+  _pushBusy++; _quietUntil=Math.max(_quietUntil, Date.now()+30000);
   postRows([{id:rec.id, data:rec, updated_at:new Date().toISOString()}])
+  .finally(function(){ _pushBusy=Math.max(0,_pushBusy-1); })
   .then(function(){ pendClear(rec.id); var lo=(rec.media||[]).filter(function(m){ return m.local; }).length; showSyncStatus('✅ 저장완료'+(lo?' · 큰 영상 '+lo+'개는 이 기기에만 (서버엔 글만)':'')); })
   .catch(function(){ pendUp(rec.id); showSyncStatus('💾 로컬 저장 (서버 실패 → 나중에 자동 재시도)'); });
 }
@@ -582,6 +588,7 @@ function checkVersionThenSync(){
     .then(function(html){
       var m=html.match(/id="appVerLabel"[^>]*>([^<]+)</);
       var newV=m?m[1]:'';
+      if(newV && curV && newV!==curV && _pushBusy>0){ loadFromServer(); return; }   // 올리는 중엔 새로고침 미룸 (26-12-22)
       if(newV && curV && newV!==curV){
         showSyncStatus('🆕 새버전 발견! 적용중...');
         try{ sessionStorage.setItem('hrPending', JSON.stringify({v:curV,t:Date.now()})); }catch(e){}
@@ -603,6 +610,8 @@ function autoPullOnReturn(){
   if(!serverLoaded || _syncBusy) return;
   if(Date.now()-_lastPullAt < 30000) return;
   var ov=document.getElementById('ov'); if(ov && ov.classList.contains('open')) return;
+  var so=document.getElementById('score-ov'); if(so && so.style.display==='flex') return;   // ⛳ 스코어창 열림 (26-12-22)
+  if(_pushBusy>0 || Date.now()<_quietUntil) return;                                          // 저장 중·사진 고르기·저장 직후 (26-12-22)
   _syncBusy=true; _lastPullAt=Date.now();
   checkVersionThenSync();   // 새 버전 있으면 적용, 없으면 바뀐 글만 받기
 }
@@ -2224,6 +2233,7 @@ var _scImportMode='ocr';
 function scoreImportPick(mode){
   var key=''; try{ key=localStorage.getItem('anthropicKey')||''; }catch(e){}
   if(mode==='ai' && !key){ if(confirm('이 기기에 🔑 API 키가 없어요.\n무료 OCR로 읽을까요? (확인 = OCR로 읽기 / 취소 = 키 넣기)')) mode='ocr'; else { openKeyModal(); return; } }
+  _quietUntil=Date.now()+180000;   // 사진 고르고 AI 가 읽는 동안 새 버전 새로고침 안 함 (26-12-22)
   _scImportMode=mode; document.getElementById('scImg').click();
 }
 function scoreImportFile(inp){
