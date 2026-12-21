@@ -187,7 +187,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.41 · 26-12-16</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.43 · 26-12-21</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -273,7 +273,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
     <!-- 26-10-27 이사님: 파일선택 칸 좁게, ⛳ 스코어 버튼은 같은 줄 맨 오른쪽 -->
     <div class="fr">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <input type="file" id="mMedia" accept="image/*,video/*" multiple style="font-size:0.8rem;padding:4px 0;width:auto;max-width:230px;flex:0 1 230px;border:none">
+        <input type="file" id="mMedia" accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx,.txt,.csv,.zip" multiple style="font-size:0.8rem;padding:4px 0;width:auto;max-width:230px;flex:0 1 230px;border:none">
         <span id="mScoreSum" style="font-size:0.82rem;color:#2d7a2d;font-weight:700;margin-left:auto"></span>
         <button type="button" id="mScoreBtn" onclick="openScore()" style="background:#2d7a2d;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:0.88rem;font-weight:700;cursor:pointer;flex-shrink:0">⛳ 스코어</button>
       </div>
@@ -1433,6 +1433,8 @@ function cardHtml(r, i){
       if(m.type==='image'){
         mediaHtml+='<img src="'+m.data+'" style="max-width:160px;max-height:120px;border-radius:6px;border:1px solid #ddd;cursor:pointer" onclick="openPhoto('+i+','+bodyImgIdx+')">';
         bodyImgIdx++;
+      } else if(m.type==='file'){
+        mediaHtml+=fileChip(m, 'event.stopPropagation();fileOpen('+i+','+r.media.indexOf(m)+')');
       } else {
         mediaHtml+='<span style="display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px"><video src="'+m.data+'" controls style="max-width:240px;max-height:160px;border-radius:6px;border:1px solid #ddd"></video>'+(m.local?'<span style="font-size:0.7rem;color:#8a4b00;background:#fff3d6;border:1px solid #f0d08a;border-radius:8px;padding:0 6px" title="너무 커서 서버에 안 올림 — 이 폰/PC에만 있어요">📱 이 기기에만</span>':'')+'</span>';
       }
@@ -1486,6 +1488,8 @@ function cardHtml(r, i){
         thumbs+='<img src="'+m.data+'" data-idx="'+i+'" data-midx="'+idx+'" class="thumb-img" style="width:36px;height:36px;object-fit:cover;border-radius:4px;border:1px solid #ccc;cursor:pointer;flex-shrink:0" onclick="event.stopPropagation();openPhoto('+i+','+idx+')">';
       });
     }
+    var nDoc=(r.media||[]).filter(function(m){ return m.type==='file'; }).length;   // 📄 문서 첨부 수
+    if(nDoc) thumbs+='<span title="문서 첨부 '+nDoc+'개" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:4px;border:1px solid #b8cfe8;background:#eef5fc;font-size:0.8rem;flex-shrink:0">📄'+(nDoc>1?nDoc:'')+'</span>';
     // 유튜브 썸네일 1개 추가
     if(ytVid){
       thumbs+='<a href="https://youtu.be/'+ytVid+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="position:relative;display:inline-block;flex-shrink:0;text-decoration:none;line-height:0">'
@@ -1704,6 +1708,68 @@ function regenAI(){
   }).catch(function(e){ btn.textContent=old; btn.disabled=false; alert('통신 실패: '+e); });
 }
 function delModal(){if(editIdx<0)return;if(!confirm('삭제할까요?'))return;if(!confirm('정말 삭제합니다!'))return;var i=editIdx;closeOv();dl(i);}
+// ===== 📄 문서 첨부 (V01.03.42, 26-12-21(월) 이사님 「docx 앱에 첨부로 올릴 수 있나?」→「고쳐줘」) =====
+// media 항목 {type:'file', data:dataURL, name, mime, size} · 사진처럼 서버에 같이 저장(한 기록 5MB 까지)
+var DOC_ACCEPT='.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx,.txt,.csv,.zip';
+function fileIcon(n){ var e=String(n||'').split('.').pop().toLowerCase();
+  return e==='pdf'?'📕':(e==='xls'||e==='xlsx'||e==='csv')?'📗':(e==='ppt'||e==='pptx')?'📙':(e==='hwp'||e==='hwpx')?'📘':e==='zip'?'🗜️':'📄'; }
+function fileSizeTxt(b){ b=+b||0; return b>=1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB'; }
+function fileChip(m, onclick){
+  return '<span onclick="'+onclick+'" title="눌러서 보기" style="display:inline-flex;align-items:center;gap:5px;max-width:260px;padding:6px 10px;border:1px solid #b8cfe8;background:#eef5fc;border-radius:8px;cursor:pointer;font-size:0.85rem;color:#1b3a5b">'
+    +'<span style="font-size:1.2rem;line-height:1">'+fileIcon(m.name)+'</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">'+esc(m.name||'문서')+'</span>'
+    +'<span style="flex-shrink:0;font-size:0.72rem;color:#678">'+(m.html?'👁 보기 · ':'⬇ ')+fileSizeTxt(m.size||String(m.data||'').length*0.75)+'</span>'+(m.local?'<span style="font-size:0.7rem;color:#8a4b00">📱이 기기만</span>':'')+'</span>';
+}
+function fileOpenM(m){
+  if(!m||!m.data) return;
+  try{ var pr=String(m.data).split(','), mime=(pr[0].match(/data:([^;]*)/)||[])[1]||m.mime||'application/octet-stream', bin=atob(pr[1]), u=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+    var url=URL.createObjectURL(new Blob([u],{type:mime})), a=document.createElement('a'); a.href=url; a.download=m.name||'문서'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+  }catch(e){ alert('파일을 열지 못했어요: '+e.message); }
+}
+// 📄 올릴 때 앱에서 볼 수 있는 꼴로 바꿈(26-12-21 이사님 「다운 안 받고 보는 게 좋음 · 형식을 바꾸어서 올리는 게」)
+//  docx → 글(HTML) · xlsx/xls/csv → 표 · txt → 글 · pdf → 쪽마다 사진(사진 보기로 넘김) · 원본도 같이 둠(⬇ 원본)
+function loadJs(url){ return new Promise(function(res,rej){ if(document.querySelector('script[data-src="'+url+'"]')){ res(); return; }
+  var sc=document.createElement('script'); sc.src=url; sc.setAttribute('data-src',url); sc.onload=function(){ res(); }; sc.onerror=function(){ rej(new Error('도구를 못 받음')); }; document.head.appendChild(sc); }); }
+function cleanHtml(h){ return String(h||'').replace(/<script[\s\S]*?<\/script>/gi,'').replace(/ on[a-z]+="[^"]*"/gi,''); }
+function docConvert(file, ab){
+  var ext=String(file.name||'').split('.').pop().toLowerCase();
+  if(ext==='docx') return loadJs('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js').then(function(){ return mammoth.convertToHtml({arrayBuffer:ab}); }).then(function(r){ return {html:cleanHtml(r.value)}; });
+  if(ext==='xlsx'||ext==='xls'||ext==='csv') return loadJs('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js').then(function(){
+      var wb=XLSX.read(new Uint8Array(ab),{type:'array'}), h='';
+      wb.SheetNames.forEach(function(n){ h+=(wb.SheetNames.length>1?'<h3>'+esc(n)+'</h3>':'')+XLSX.utils.sheet_to_html(wb.Sheets[n],{header:'',footer:''}).replace(/^[\s\S]*?<table/i,'<table').replace(/<\/table>[\s\S]*$/i,'</table>'); });
+      return {html:cleanHtml(h)}; });
+  if(ext==='txt') return Promise.resolve({html:'<pre style="white-space:pre-wrap;font-family:inherit">'+esc(new TextDecoder('utf-8').decode(ab))+'</pre>'});
+  if(ext==='pdf') return loadJs('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js').then(function(){
+      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+      return pdfjsLib.getDocument({data:new Uint8Array(ab)}).promise; }).then(function(pdf){
+      var n=Math.min(pdf.numPages,30), out=[], k=1;
+      function next(){ if(k>n) return Promise.resolve({pages:out, more:pdf.numPages-n});
+        showSyncStatus('📕 PDF 쪽 사진으로 바꾸는 중… '+k+' / '+n);
+        return pdf.getPage(k).then(function(pg){ var v0=pg.getViewport({scale:1}), sc=Math.min(2,1280/Math.max(v0.width,v0.height)), vp=pg.getViewport({scale:sc});
+          var cv=document.createElement('canvas'); cv.width=Math.round(vp.width); cv.height=Math.round(vp.height); var g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height);
+          return pg.render({canvasContext:g, viewport:vp}).promise.then(function(){ out.push(cv.toDataURL('image/jpeg',0.75)); k++; return next(); }); }); }
+      return next(); });
+  return Promise.resolve(null);   // hwp·ppt·zip 은 못 바꿈 → 원본만
+}
+function docView(m){
+  if(!m) return; if(!m.html){ fileOpenM(m); return; }
+  var ov=document.getElementById('docOv');
+  if(!ov){ ov=document.createElement('div'); ov.id='docOv'; ov.style.cssText='position:fixed;inset:0;z-index:9998;background:#fff;display:flex;flex-direction:column'; document.body.appendChild(ov); }
+  window._docM=m;
+  ov.innerHTML='<div style="display:flex;align-items:center;gap:6px;padding:8px 10px;background:#1b3a1b;color:#fff;flex-shrink:0">'
+    +'<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700">'+fileIcon(m.name)+' '+esc(m.name||'문서')+'</span>'
+    +(m.data?'<button onclick="fileOpenM(window._docM)" style="border:none;border-radius:6px;padding:6px 10px;background:#2f6fb0;color:#fff;cursor:pointer">⬇ 원본</button>':'')
+    +'<button onclick="document.getElementById(\'docOv\').style.display=\'none\'" style="border:none;border-radius:6px;padding:6px 12px;background:#b33;color:#fff;cursor:pointer">✕</button></div>'
+    +'<div class="docBody" style="flex:1;overflow:auto;padding:12px 14px;line-height:1.6;font-size:0.95rem;color:#222">'+m.html+'</div>'
+    +'<style>#docOv table{border-collapse:collapse;font-size:0.85rem;width:100%}#docOv td,#docOv th{border:1px solid #ccc;padding:3px 6px;vertical-align:top;word-break:break-word;overflow-wrap:anywhere}#docOv td p,#docOv th p{margin:0}#docOv img{max-width:100%}#docOv h1,#docOv h2,#docOv h3{color:#1b3a1b;margin:12px 0 6px}#docOv p{margin:4px 0}</style>';
+  var vw=Math.min(innerWidth, document.documentElement.clientWidth||innerWidth); ov.style.width=vw+'px'; ov.style.right='auto';   // 보이는 폭에 맞춤
+  ov.style.display='flex';
+  if(!history.state||!history.state.docOpen){ try{ history.pushState({docOpen:true},''); }catch(e){} }
+}
+window.addEventListener('popstate',function(){ var ov=document.getElementById('docOv'); if(ov&&ov.style.display!=='none') ov.style.display='none'; });
+function fileOpen(ri, mi){ var r=data[ri]; docView(r&&r.media?r.media[mi]:null); }
+function filePendOpen(mi){ docView(pendingMedia[mi]); }
 var pendingMedia=[];
 
 function renderMediaPreview(){
@@ -1712,8 +1778,10 @@ function renderMediaPreview(){
   pendingMedia.forEach(function(m,idx){
     var wrap=document.createElement('div');
     wrap.style.cssText='position:relative;display:inline-block';
-    var el=m.type==='image'?document.createElement('img'):document.createElement('video');
-    el.src=m.data; el.style.cssText='max-width:100px;max-height:80px;border-radius:5px;border:1px solid #ccc';
+    var el;
+    if(m.type==='file'){ el=document.createElement('span'); el.innerHTML=fileChip(m,'filePendOpen('+idx+')'); }
+    else { el=m.type==='image'?document.createElement('img'):document.createElement('video');
+    el.src=m.data; el.style.cssText='max-width:100px;max-height:80px;border-radius:5px;border:1px solid #ccc'; }
     if(m.type==='video'){el.controls=true;}
     var btn=document.createElement('button');
     btn.textContent='✕'; btn.dataset.idx=idx;
@@ -1767,6 +1835,16 @@ function shrinkVideo(file, onPct){
   });
 }
 function readMediaFile(file){
+  if(file.type.indexOf('image')!==0 && file.type.indexOf('video')!==0){   // 📄 문서는 그대로
+    if(file.size>4.5*1024*1024) showSyncStatus('⚠ 문서 '+fileSizeTxt(file.size)+' — 4.5MB 넘으면 서버에 안 올라가고 이 기기에만 남아요');
+    return new Promise(function(res){ var rd=new FileReader(); rd.onload=function(ev){ res({type:'file', data:ev.target.result, name:file.name, mime:file.type||'', size:file.size}); }; rd.readAsDataURL(file); })
+      .then(function(item){ return file.arrayBuffer().then(function(ab){ return docConvert(file, ab); }).then(function(cv){
+        if(!cv){ showSyncStatus('📄 '+file.name+' — 이 형식은 앱 안에서 못 보여 줘요(눌러서 받기)'); return item; }
+        if(cv.pages){ showSyncStatus('📕 '+file.name+' → 사진 '+cv.pages.length+'장'+(cv.more>0?' (앞 30쪽만)':''));
+          return cv.pages.map(function(d){ return {type:'image', data:d}; }).concat([item]); }
+        item.html=cv.html; showSyncStatus('📄 '+file.name+' → 앱에서 바로 보기로 바꿈'); return item;
+      }).catch(function(e){ showSyncStatus('⚠ '+file.name+' 바꾸기 실패('+e.message+') — 원본만 올림'); return item; }); });
+  }
   if(file.type.indexOf('video')===0 && file.size>VID_SMALL){
     var mb=(file.size/1048576).toFixed(0);
     showSyncStatus('🎬 영상 줄이는 중… ('+mb+'MB, 영상 길이만큼 걸려요)');
@@ -1804,7 +1882,7 @@ function readMediaFile(file){
 document.getElementById('mMedia').addEventListener('change',function(e){
   var files=Array.from(e.target.files);
   Promise.all(files.map(readMediaFile)).then(function(results){
-    pendingMedia=pendingMedia.concat(results);
+    results.forEach(function(x){ pendingMedia=pendingMedia.concat(x); });   // PDF 는 사진 여러 장 + 원본
     renderMediaPreview();
   });
 });
@@ -3276,6 +3354,7 @@ function themeItemHtml(r,idx){
     body+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">';
     r.media.forEach(function(m){
       if(m.type==='image'){ body+='<img src="'+m.data+'" onclick="if(window.themePhoto)themePhoto(this.src)" style="max-width:180px;max-height:150px;border-radius:6px;border:1px solid #ddd;cursor:pointer">'; }
+      else if(m.type==='file'){ body+=fileChip(m, 'fileOpen('+data.indexOf(r)+','+r.media.indexOf(m)+')'); }
       else { body+='<div><video src="'+m.data+'" controls playsinline style="max-width:280px;max-height:200px;border-radius:6px;border:1px solid #ddd;display:block"></video>'
         +'<div style="display:flex;gap:4px;margin-top:3px">'
         +['0.25','0.5','1'].map(function(sp){ return '<button onclick="this.closest(\'div\').querySelector(\'video\').playbackRate='+sp+'" style="font-size:0.75rem;padding:2px 8px;border:1px solid #bbb;border-radius:4px;background:#f5f5f5">'+sp+'x</button>'; }).join('')
