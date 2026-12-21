@@ -187,7 +187,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.45 · 26-12-22</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.46 · 26-12-22</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -2036,7 +2036,8 @@ var SC_SUB={D:['q','d','m'],   // 구질을 D 맨 왼쪽으로 (26-11-01 이사�
   W:['d','m'],U:['d','m'],I:['c','d','m'],A:['c','d','m'],P:['d','m']};   // 퍼트 # 칸 없앰 (26-11-01 이사님: 퍼터는 종류 없음). 예전 P.c 값은 데이터에만 남음
 var SC_SUBNAME={c:'#',d:'방향',m:'거리',q:'구질'};   // q=구질: 드라이버만 (26-11-01 이사님: 뜬공·땅볼·쪼루·정타)
 var SC_NSUB=SC_SHOTS.reduce(function(n,k){ return n+SC_SUB[k].length; },0);
-var SC_COLS=3+SC_NSUB+2;   // 홀·파·기록 + 세부칸 + 메모 + 개선방향(26-10-27 이사님)
+var SC_COLS=4+SC_NSUB+2;   // +평가(26-12-22)
+//   // 홀·파·기록 + 세부칸 + 메모 + 개선방향(26-10-27 이사님)
 function scLabel(k){ k=k.replace(/\d$/,''); return k==='W'?'4W':k==='U'?'5U':k; }   // 🤖질문 요약도 4W·5U (11/01)
 // 입력칸에 넣는 그대로의 값(# · 끝 i/°/도 뗌)
 function scClubRaw(k,c){ if(!c) return ''; c=String(c).replace(/^#/,''); if(SC_HASH[k]) c=c.replace(/\s*(i|I|°|도)$/,''); return c; }
@@ -2056,9 +2057,9 @@ function scMigrate(sc){
   try{ Object.defineProperty(sc,'_v4',{value:true,enumerable:false}); }catch(e){}
   return sc;
 }
-function scHead(){ return '<tr><th>홀</th><th>파</th><th>기록</th>'+SC_GROUP.map(function(g){ return '<th'+(g[2].length>1?' colspan="'+g[2].length+'"':'')+'>'+g[0]+'<div style="font-size:0.62rem;font-weight:400;color:#5a7a5a">'+g[1]+'</div></th>'; }).join('')+'<th class="sc-nh" style="text-align:left">메모</th><th class="sc-fh" style="text-align:left">개선방향</th></tr>'; }
+function scHead(){ return '<tr><th>홀</th><th>파</th><th>기록</th><th class="sc-evh">평가</th>'+SC_GROUP.map(function(g){ return '<th'+(g[2].length>1?' colspan="'+g[2].length+'"':'')+'>'+g[0]+'<div style="font-size:0.62rem;font-weight:400;color:#5a7a5a">'+g[1]+'</div></th>'; }).join('')+'<th class="sc-nh" style="text-align:left">메모</th><th class="sc-fh" style="text-align:left">개선방향</th></tr>'; }
 function scHeadEdit(){
-  return '<tr class="sc-h1"><th rowspan="2">홀</th><th rowspan="2">파</th><th rowspan="2">기록</th>'+SC_GROUP.map(function(g){ var k=g[2][0]; return '<th colspan="'+SC_SUB[k].length+'" class="sc-g">'+g[0]+' <span style="font-size:0.62rem;font-weight:400;color:#5a7a5a">'+g[1]+'</span></th>'; }).join('')+'<th rowspan="2" class="sc-nh" style="text-align:left">메모</th><th rowspan="2" class="sc-fh" style="text-align:left">개선방향</th></tr>'
+  return '<tr class="sc-h1"><th rowspan="2">홀</th><th rowspan="2">파</th><th rowspan="2">기록</th><th rowspan="2" class="sc-evh">평가</th>'+SC_GROUP.map(function(g){ var k=g[2][0]; return '<th colspan="'+SC_SUB[k].length+'" class="sc-g">'+g[0]+' <span style="font-size:0.62rem;font-weight:400;color:#5a7a5a">'+g[1]+'</span></th>'; }).join('')+'<th rowspan="2" class="sc-nh" style="text-align:left">메모</th><th rowspan="2" class="sc-fh" style="text-align:left">개선방향</th></tr>'
     +'<tr class="sc-h2">'+SC_SHOTS.map(function(k){ return SC_SUB[k].map(function(f,j){ return '<th class="sc-sh'+(j===0?' sc-gs':'')+'">'+SC_SUBNAME[f]+'</th>'; }).join(''); }).join('')+'</tr>';
 }
 // 기록에 따라 줄 색 (26-10-27 이사님): 버디 이하=sc-good(진한 블루), 파=sc-par0(연한 블루) — 숫자 칸(홀·파·기록)까지만, 보기=흰색, 더블 이상=sc-bad(분홍)
@@ -2085,7 +2086,7 @@ function scoreHasData(sc){
   if(!sc) return false;
   scMigrate(sc);
   return ['front','back'].some(function(k){ return (sc[k].holes||[]).some(function(x){
-    if(x.rel!==''&&x.rel!=null) return true; if(x.note||x.fix) return true;
+    if(x.rel!==''&&x.rel!=null) return true; if(x.note||x.fix||x.ev) return true;
     return SC_SHOTS.some(function(s){ var v=(x.s||{})[s]; return v&&(v.c||v.d||v.m||v.q); });
   }); });
 }
@@ -2104,7 +2105,8 @@ function scoreRowHtml(half, i, x){
   var rc=scRowCls(x.rel);
   var t='<tr'+(rc?' class="'+rc+'"':'')+'><td><b>'+h+'</b></td>'
     +'<td class="sc-par"><input inputmode="text" data-h="'+key+'" data-k="par" value="'+esc(String(x.par==null?'':x.par))+'"></td>'
-    +'<td class="sc-rel"><input inputmode="text" data-h="'+key+'" data-k="rel" class="'+scRelCls(x.rel)+'" value="'+esc(scRelTxt(x.rel))+'" placeholder="0"></td>';
+    +'<td class="sc-rel"><input inputmode="text" data-h="'+key+'" data-k="rel" class="'+scRelCls(x.rel)+'" value="'+esc(scRelTxt(x.rel))+'" placeholder="0"></td>'
+    +'<td class="sc-ev"><input data-h="'+key+'" data-k="ev" value="'+esc(x.ev||'')+'" placeholder="평가"></td>';   // 평가 = 그 홀 핵심 키워드 (26-12-22 이사님)
   SC_SHOTS.forEach(function(s){
     var v=(x.s||{})[s]||{};
     SC_SUB[s].forEach(function(f,j){
@@ -2144,6 +2146,7 @@ function scoreCollect(){
     if(k==='par'){ x.par=v===''?'':(isFinite(+v)&&+v?+v:v); }   // 숫자 아니어도 적은 그대로 (26-11-01 이사님: 숫자 제한 X)
     else if(k==='rel'){ x.rel=scRel(v); }
     else if(k==='note'){ x.note=v; }
+    else if(k==='ev'){ x.ev=v; }
     else if(k==='fix'){ x.fix=v; }
     else { var sk=k.split('.'); x.s=x.s||{}; x.s[sk[0]]=x.s[sk[0]]||{}; x.s[sk[0]][sk[1]]=v; if(!x.s[sk[0]].c&&!x.s[sk[0]].d&&!x.s[sk[0]].m&&!x.s[sk[0]].q) delete x.s[sk[0]]; }
   });
@@ -2516,11 +2519,11 @@ function scoreViewHtml(sc, ri){
   var c=scoreCalc(sc), h='<div class="sc-view">'+(closeBtn||hd?'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap">'+hd+(closeBtn||'')+'</div>':'')+'<table class="sc-tbl">'+scHeadEdit();   // 26-10-27: 입력표와 같은 한 줄 세부칸(# | 방향 | 거리)
   [['front','전반'],['back','후반']].forEach(function(p){
     var half=sc[p[0]], rows=half.holes.map(function(x,i){ return {x:x, n:i+1}; }).filter(function(o){
-      var x=o.x; return (x.rel!==''&&x.rel!=null)||x.note||x.fix||SC_SHOTS.some(function(s){ var v=(x.s||{})[s]; return v&&(v.c||v.d||v.m||v.q); }); });
+      var x=o.x; return (x.rel!==''&&x.rel!=null)||x.note||x.fix||x.ev||SC_SHOTS.some(function(s){ var v=(x.s||{})[s]; return v&&(v.c||v.d||v.m||v.q); }); });
     if(!rows.length) return;
     h+='<tr class="sc-course"><td colspan="'+SC_COLS+'">'+p[1]+(half.course?(' · '+esc(half.course)):'')+'</td></tr>';
     rows.forEach(function(o){
-      var x=o.x, rc=scRowCls(x.rel); h+='<tr'+(rc?' class="'+rc+'"':'')+'><td><b>'+o.n+'</b></td><td>'+esc(String(x.par||''))+'</td><td class="sc-relv '+scRelCls(x.rel)+'">'+(x.rel!==''&&x.rel!=null&&+x.rel<0?'<span class="sc-heart">'+esc(scRelTxt(x.rel))+'</span>':esc(scRelTxt(x.rel)))+'</td>';
+      var x=o.x, rc=scRowCls(x.rel); h+='<tr'+(rc?' class="'+rc+'"':'')+'><td><b>'+o.n+'</b></td><td>'+esc(String(x.par||''))+'</td><td class="sc-relv '+scRelCls(x.rel)+'">'+(x.rel!==''&&x.rel!=null&&+x.rel<0?'<span class="sc-heart">'+esc(scRelTxt(x.rel))+'</span>':esc(scRelTxt(x.rel)))+'</td><td class="sc-ev-v">'+esc(x.ev||'')+'</td>';
       SC_SHOTS.forEach(function(s){ var v=(x.s||{})[s]||{};
         SC_SUB[s].forEach(function(f,j){
           var t=f==='c'?scClubTxt(s,v.c):(f==='m'?(v.m?String(v.m).replace(/\s*m$/,''):''):(f==='q'?(v.q||''):(v.d||'')));
@@ -2541,7 +2544,7 @@ function scoreForAI(sc){
   ['front','back'].forEach(function(k,hi){ (sc[k].holes||[]).forEach(function(x,i){
     var parts=[];
     SC_SHOTS.forEach(function(s){ var v=(x.s||{})[s]; if(v&&(v.c||v.d||v.m||v.q)) parts.push(scLabel(s)+':'+[s==='P'?'':scClubTxt(s,v.c),v.d,v.m?(v.m+'m'):'',v.q?('구질 '+v.q):''].filter(Boolean).join(' ')); });
-    if((x.rel!==''&&x.rel!=null)||parts.length||x.note||x.fix) out.push((hi?'후반':'전반')+(i+1)+'H P'+(x.par||'?')+' '+scRelTxt(x.rel)+(parts.length?' '+parts.join(' '):'')+(x.note?' ('+x.note+')':'')+(x.fix?' [개선:'+x.fix+']':''));
+    if((x.rel!==''&&x.rel!=null)||parts.length||x.note||x.fix||x.ev) out.push((hi?'후반':'전반')+(i+1)+'H P'+(x.par||'?')+' '+scRelTxt(x.rel)+(x.ev?' 〔'+x.ev+'〕':'')+(parts.length?' '+parts.join(' '):'')+(x.note?' ('+x.note+')':'')+(x.fix?' [개선:'+x.fix+']':''));
   }); });
   return out.join(' | ');
 }
@@ -3020,10 +3023,10 @@ idbOpen(function(){
 #score-ov .sc-tot{margin-left:auto;font-weight:700;font-size:0.95rem;color:#ffe680}
 #score-ov .sc-wrap{flex:1;min-height:0;overflow:auto;padding:6px}
 .sc-tbl{border-collapse:collapse;font-size:0.78rem;background:#fff;width:100%}
-.sc-tbl th,.sc-tbl td{border:1px solid #cfd8cf;padding:2px 3px;text-align:center;vertical-align:middle}
+.sc-tbl th,.sc-tbl td{border:1px solid #cfd8cf;padding:2px 1px;text-align:center;vertical-align:middle}
 .sc-tbl th{background:#e3efe3;color:#1b3a1b;position:sticky;top:0;z-index:2}
 .sc-tbl tr.sc-sub td{background:#f3f7e8;font-weight:700}
-.sc-tbl tr.sc-sub td:first-child{white-space:nowrap;min-width:40px}
+.sc-tbl tr.sc-sub td:first-child{white-space:nowrap;min-width:28px}
 /* 더블보기 이상(+2↑) 홀 = 분홍 → 어디서 잃었는지(D? 퍼팅?) 상세 적을 곳 (이사님: 「파5 더블, 드라이버 탓인지 퍼팅 탓인지 몰라서」) */
 /* 줄 색 = 그 줄 전체 (26-10-27 이사님): 파=연한 블루, 버디↓=진한 블루(글자 흰색), 더블↑=분홍 */
 /* 입력표는 왼쪽 고정칸 규칙(흰 바탕)보다 우선해야 해서 #score-ov + :not() 까지 붙임 */
@@ -3048,16 +3051,16 @@ idbOpen(function(){
 .sc-tbl input{width:100%;border:1px solid transparent;background:transparent;font-size:0.78rem;font-family:inherit;padding:2px 3px;text-align:center;box-sizing:border-box}
 .sc-tbl input:focus{border-color:#2d7a2d;background:#fffbe6;outline:none}
 /* 폰에서 옆으로 밀어도 홀·파·기록은 왼쪽에 고정 */
-#scTbl tr:not(.sc-course):not(.sc-h2) > :nth-child(1){position:sticky;left:0;width:40px;min-width:40px;white-space:nowrap;background:#fff;z-index:1}
-#scTbl tr:not(.sc-course):not(.sc-h2) > :nth-child(2){position:sticky;left:40px;width:42px;min-width:42px;background:#fff;z-index:1}
-#scTbl tr:not(.sc-course):not(.sc-h2) > :nth-child(3){position:sticky;left:82px;width:48px;min-width:48px;background:#fff;z-index:1;box-shadow:2px 0 0 #cfd8cf}
+#scTbl tr:not(.sc-course):not(.sc-h2) > :nth-child(1){position:sticky;left:0;width:30px;min-width:30px;white-space:nowrap;background:#fff;z-index:1}
+#scTbl tr:not(.sc-course):not(.sc-h2) > :nth-child(2){position:sticky;left:30px;width:26px;min-width:26px;background:#fff;z-index:1}
+#scTbl tr:not(.sc-course):not(.sc-h2) > :nth-child(3){position:sticky;left:56px;width:34px;min-width:34px;background:#fff;z-index:1;box-shadow:2px 0 0 #cfd8cf}
 #scTbl tr:not(.sc-course):not(.sc-h2) > th:nth-child(-n+3){background:#e3efe3;z-index:3}
 #scTbl tr.sc-sub:not(.sc-course) > td:nth-child(-n+3){background:#f3f7e8}
 .sc-tbl input::placeholder{color:#c8cfc8;font-weight:400}
-#scTbl td.sc-c-c{width:30px;min-width:30px}
-#scTbl td.sc-c-d{width:55px;min-width:55px}   /* 34→64→55px (11/01 이사님 「55로 통일」) — 34→64px (26-11-01 이사님: 「방향 칸 좁아 글자 다 안 나옴」 — 12px 한글 4자까지 실측 OK, 5자는 잘림) */
-#scTbl td.sc-c-m{width:38px;min-width:38px}
-#scTbl td.sc-c-q{width:42px;min-width:42px}
+#scTbl td.sc-c-c{width:24px;min-width:24px}   /* 26-12-22 이사님 「글자 수에 맞게 줄여」: #30→24 · 방향55→46 · 거리38→30 · 구질42→34 · 파34→22 · 기록40→30 */
+#scTbl td.sc-c-d{width:46px;min-width:46px}   /* 34→64→55px (11/01 이사님 「55로 통일」) — 34→64px (26-11-01 이사님: 「방향 칸 좁아 글자 다 안 나옴」 — 12px 한글 4자까지 실측 OK, 5자는 잘림) */
+#scTbl td.sc-c-m{width:30px;min-width:30px}
+#scTbl td.sc-c-q{width:34px;min-width:34px}
 #score-ov #scTbl td.sc-c-q input{color:#8a4b00;padding:0 1px}
 .sc-tbl input.sc-q::-webkit-calendar-picker-indicator{display:none !important}
 #scTbl td.sc-c-c input,#scTbl td.sc-c-d input,#scTbl td.sc-c-m input{font-size:0.74rem;padding:1px}
@@ -3079,8 +3082,13 @@ idbOpen(function(){
 .sc-tbl .sc-shot .sc-hash{font-size:0.68rem;color:#9aa89a;padding-left:2px}
 .sc-tbl .sc-shot .sc-l1 input.sc-club{flex:1;min-width:0}
 .sc-tbl input.sc-club::-webkit-calendar-picker-indicator{display:none !important}
-.sc-tbl td.sc-par input{width:34px}
-.sc-tbl td.sc-rel input{width:40px;font-weight:700}
+.sc-tbl td.sc-par input{width:22px;padding:2px 0}
+.sc-tbl td.sc-rel input{width:30px;padding:2px 0;font-weight:700}
+/* 평가 = 그 홀 핵심 키워드 (26-12-22 이사님: D 앞에) */
+#scTbl td.sc-ev{width:64px;min-width:64px}
+.sc-tbl td.sc-ev input{color:#6a1b9a;font-weight:700;text-align:left;font-size:0.74rem;padding:1px}
+.sc-tbl td.sc-ev-v{color:#6a1b9a;font-weight:700;text-align:left;white-space:nowrap}
+.sc-tbl th.sc-evh{color:#6a1b9a}
 /* 버디 이하 = 아주 연한 하트(♥) 위에 숫자 (26-10-27 이사님: 「글자 보이게 바탕 매우 여리게」) — 입력값은 숫자 그대로 */
 #scTbl td.sc-rel{position:relative}
 #scTbl tr.sc-good td.sc-rel::after{content:"♥";position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);font-size:2.1rem;line-height:1;color:#ffd3df;pointer-events:none;z-index:0}
