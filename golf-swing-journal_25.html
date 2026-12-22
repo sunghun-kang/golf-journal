@@ -187,7 +187,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.52 · 26-12-22</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.53 · 26-12-22</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -2058,9 +2058,9 @@ function scMigrate(sc){
   return sc;
 }
 function scHead(){ return '<tr><th>홀</th><th>파</th><th>기록</th><th class="sc-evh">평가</th>'+SC_GROUP.map(function(g){ return '<th'+(g[2].length>1?' colspan="'+g[2].length+'"':'')+'>'+g[0]+'<div style="font-size:0.62rem;font-weight:400;color:#5a7a5a">'+g[1]+'</div></th>'; }).join('')+'<th class="sc-nh" style="text-align:left">메모</th><th class="sc-fh" style="text-align:left">개선방향</th></tr>'; }
-function scHeadEdit(){
-  return '<tr class="sc-h1"><th rowspan="2">홀</th><th rowspan="2">파</th><th rowspan="2">기록</th><th rowspan="2" class="sc-evh">평가</th>'+SC_GROUP.map(function(g){ var k=g[2][0]; return '<th colspan="'+SC_SUB[k].length+'" class="sc-g">'+g[0]+' <span style="font-size:0.62rem;font-weight:400;color:#5a7a5a">'+g[1]+'</span></th>'; }).join('')+'<th rowspan="2" class="sc-nh" style="text-align:left">메모</th><th rowspan="2" class="sc-fh" style="text-align:left">개선방향</th></tr>'
-    +'<tr class="sc-h2">'+SC_SHOTS.map(function(k){ return SC_SUB[k].map(function(f,j){ return '<th class="sc-sh'+(j===0?' sc-gs':'')+'">'+SC_SUBNAME[f]+'</th>'; }).join(''); }).join('')+'</tr>';
+function scHeadEdit(){   // 머리글 두 줄을 thead 로 묶어 위에 고정 (26-12-22 이사님 「엑셀 틀 고정처럼」)
+  return '<thead><tr class="sc-h1"><th rowspan="2">홀</th><th rowspan="2">파</th><th rowspan="2">기록</th><th rowspan="2" class="sc-evh">평가</th>'+SC_GROUP.map(function(g){ var k=g[2][0]; return '<th colspan="'+SC_SUB[k].length+'" class="sc-g">'+g[0]+' <span style="font-size:0.62rem;font-weight:400;color:#5a7a5a">'+g[1]+'</span></th>'; }).join('')+'<th rowspan="2" class="sc-nh" style="text-align:left">메모</th><th rowspan="2" class="sc-fh" style="text-align:left">개선방향</th></tr>'
+    +'<tr class="sc-h2">'+SC_SHOTS.map(function(k){ return SC_SUB[k].map(function(f,j){ return '<th class="sc-sh'+(j===0?' sc-gs':'')+'">'+SC_SUBNAME[f]+'</th>'; }).join(''); }).join('')+'</tr></thead>';
 }
 // 기록에 따라 줄 색 (26-10-27 이사님): 버디 이하=sc-good(진한 블루), 파=sc-par0(연한 블루) — 숫자 칸(홀·파·기록)까지만, 보기=흰색, 더블 이상=sc-bad(분홍)
 function scRowCls(rel){ if(rel===''||rel==null) return ''; rel=+rel; return rel>=2?'sc-bad':(rel<0?'sc-good':(rel===0?'sc-par0':'')); }
@@ -2125,7 +2125,7 @@ function scoreRender(){
   scMigrate(pendingScore); scImgBtnState();
   var sc=pendingScore, h=scHeadEdit();
   [['front','전반'],['back','후반']].forEach(function(p){
-    h+='<tr class="sc-course"><td colspan="'+SC_COLS+'">'+p[1]+(sc[p[0]].course?(' · '+esc(sc[p[0]].course)):'')+'</td></tr>';
+    h+='<tr class="sc-course"><td colspan="'+SC_COLS+'"><span class="sc-cl">'+p[1]+(sc[p[0]].course?(' · '+esc(sc[p[0]].course)):'')+'</span></td></tr>';
     sc[p[0]].holes.forEach(function(x,i){ h+=scoreRowHtml(p[0], i, x); });
     h+='<tr class="sc-sub"><td>'+p[1]+'</td><td id="scPar-'+p[0]+'"></td><td id="scRel-'+p[0]+'"></td><td colspan="'+(SC_COLS-3)+'" id="scStk-'+p[0]+'" style="text-align:left"></td></tr>';
   });
@@ -2521,7 +2521,7 @@ function scoreViewHtml(sc, ri){
     var half=sc[p[0]], rows=half.holes.map(function(x,i){ return {x:x, n:i+1}; }).filter(function(o){
       var x=o.x; return (x.rel!==''&&x.rel!=null)||x.note||x.fix||x.ev||SC_SHOTS.some(function(s){ var v=(x.s||{})[s]; return v&&(v.c||v.d||v.m||v.q); }); });
     if(!rows.length) return;
-    h+='<tr class="sc-course"><td colspan="'+SC_COLS+'">'+p[1]+(half.course?(' · '+esc(half.course)):'')+'</td></tr>';
+    h+='<tr class="sc-course"><td colspan="'+SC_COLS+'"><span class="sc-cl">'+p[1]+(half.course?(' · '+esc(half.course)):'')+'</span></td></tr>';
     rows.forEach(function(o){
       var x=o.x, rc=scRowCls(x.rel); h+='<tr'+(rc?' class="'+rc+'"':'')+'><td><b>'+o.n+'</b></td><td>'+esc(String(x.par||''))+'</td><td class="sc-relv '+scRelCls(x.rel)+'">'+(x.rel!==''&&x.rel!=null&&+x.rel<0?'<span class="sc-heart">'+esc(scRelTxt(x.rel))+'</span>':esc(scRelTxt(x.rel)))+'</td><td class="sc-ev-v">'+esc(x.ev||'')+'</td>';
       SC_SHOTS.forEach(function(s){ var v=(x.s||{})[s]||{};
@@ -3021,7 +3021,7 @@ idbOpen(function(){
 #score-ov .sc-top input{padding:4px 7px;border-radius:6px;border:1px solid #9c9;font-size:0.85rem;font-family:inherit;width:120px}
 #score-ov .sc-top b{font-size:1rem}
 #score-ov .sc-tot{margin-left:auto;font-weight:700;font-size:0.95rem;color:#ffe680}
-#score-ov .sc-wrap{flex:1;min-height:0;overflow:auto;padding:6px}
+#score-ov .sc-wrap{flex:1;min-height:0;overflow:auto;padding:0 6px 6px 0}   /* 위·왼쪽 여백 0: 틀 고정 칸 옆·위 틈으로 밀린 칸이 비치지 않게 (26-12-22) */
 .sc-tbl{border-collapse:collapse;font-size:0.78rem;background:#fff;width:100%}
 .sc-tbl th,.sc-tbl td{border:1px solid #cfd8cf;padding:2px 1px;text-align:center;vertical-align:middle}
 .sc-tbl th{background:#e3efe3;color:#1b3a1b;position:sticky;top:0;z-index:2}
@@ -3111,7 +3111,7 @@ idbOpen(function(){
 .sc-tbl .sc-relv{font-weight:700}
 .sc-plus{color:#c0392b}.sc-minus{color:#1a4d9e}
 /* 목록 카드 안 읽기 전용 표 */
-.sc-view{overflow-x:auto;margin-top:8px}
+.sc-view{overflow:auto;max-height:calc(100vh - 120px);margin-top:8px}   /* 위·옆 둘 다 밀리게 → 머리글 위 고정 (26-12-22) */
 .sc-view .sc-tbl{font-size:0.74rem}
 .sc-view .sc-tbl td{padding:2px 4px}
 .sc-view .sc-c{font-weight:700;color:#1b3a1b}
@@ -3140,7 +3140,16 @@ idbOpen(function(){
 .sc-view td.sc-c-c{font-weight:400}
 .sc-view td.sc-relv{font-weight:700}
 /* 목록 보기 표도 입력표처럼: 홀·파·기록은 글자만큼 좁게, 평가는 한글 6자 (26-12-22 이사님 사진 「평/가」 두 줄로 찌그러짐) */
-.sc-view tr:not(.sc-course):not(.sc-h2) > :nth-child(-n+3){width:1%;white-space:nowrap;padding:2px 3px}
+.sc-view tr:not(.sc-course):not(.sc-h2) > :nth-child(-n+3){white-space:nowrap;padding:2px 3px;box-sizing:border-box;position:sticky;z-index:1}
+/* 틀 고정 (26-12-22 이사님 「옆으로 스크롤할 때도 홀 고정, 위에도 고정 — 엑셀 틀 고정처럼」): 홀·파·기록 왼쪽 고정 + 머리글 두 줄 위 고정 */
+.sc-view tr:not(.sc-course):not(.sc-h2) > :nth-child(1){left:0;width:34px;min-width:34px;max-width:34px}
+.sc-view tr:not(.sc-course):not(.sc-h2) > :nth-child(2){left:34px;width:26px;min-width:26px;max-width:26px}
+.sc-view tr:not(.sc-course):not(.sc-h2) > :nth-child(3){left:60px;width:40px;min-width:40px;max-width:40px;box-shadow:2px 0 0 #cfd8cf}
+.sc-view .sc-tbl td{background-color:#fff}
+.sc-view thead tr > th:nth-child(-n+3){z-index:3}
+.sc-tbl thead{position:sticky;top:0;z-index:4}
+.sc-tbl thead th{position:static;top:auto}
+.sc-tbl tr.sc-course td > .sc-cl{position:sticky;left:8px;display:inline-block}   /* 옆으로 밀어도 「전반·후반」 글자 왼쪽에 */
 .sc-view th.sc-evh,.sc-view td.sc-ev-v{width:92px;min-width:92px;white-space:nowrap}
 </style>
 <div id="score-ov">
