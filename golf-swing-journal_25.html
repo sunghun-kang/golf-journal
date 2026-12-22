@@ -187,7 +187,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.53 · 26-12-22</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.54 · 26-12-22</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -3055,7 +3055,7 @@ idbOpen(function(){
 /* 폰에서 옆으로 밀어도 홀·파·기록은 왼쪽에 고정 */
 #scTbl tr:not(.sc-course):not(.sc-h2) > :nth-child(1){position:sticky;left:0;width:20px;min-width:20px;white-space:nowrap;background:#fff;z-index:1}
 #scTbl tr:not(.sc-course):not(.sc-h2) > :nth-child(2){position:sticky;left:20px;width:26px;min-width:26px;background:#fff;z-index:1}
-#scTbl tr:not(.sc-course):not(.sc-h2) > :nth-child(3){position:sticky;left:46px;width:34px;min-width:34px;background:#fff;z-index:1;box-shadow:2px 0 0 #cfd8cf}
+#scTbl tr:not(.sc-course):not(.sc-h2) > :nth-child(3){position:sticky;left:46px;width:34px;min-width:34px;background:#fff;z-index:1;box-shadow:inset -2px 0 0 #3f6a3f}
 #scTbl tr:not(.sc-course):not(.sc-h2) > th:nth-child(-n+3){background:#e3efe3;z-index:3}
 #scTbl tr.sc-sub:not(.sc-course) > td:nth-child(-n+3){background:#f3f7e8}
 .sc-tbl input::placeholder{color:#c8cfc8;font-weight:400}
@@ -3144,7 +3144,7 @@ idbOpen(function(){
 /* 틀 고정 (26-12-22 이사님 「옆으로 스크롤할 때도 홀 고정, 위에도 고정 — 엑셀 틀 고정처럼」): 홀·파·기록 왼쪽 고정 + 머리글 두 줄 위 고정 */
 .sc-view tr:not(.sc-course):not(.sc-h2) > :nth-child(1){left:0;width:34px;min-width:34px;max-width:34px}
 .sc-view tr:not(.sc-course):not(.sc-h2) > :nth-child(2){left:34px;width:26px;min-width:26px;max-width:26px}
-.sc-view tr:not(.sc-course):not(.sc-h2) > :nth-child(3){left:60px;width:40px;min-width:40px;max-width:40px;box-shadow:2px 0 0 #cfd8cf}
+.sc-view tr:not(.sc-course):not(.sc-h2) > :nth-child(3){left:60px;width:40px;min-width:40px;max-width:40px;box-shadow:inset -2px 0 0 #3f6a3f}
 .sc-view .sc-tbl td{background-color:#fff}
 .sc-view thead tr > th:nth-child(-n+3){z-index:3}
 .sc-tbl thead{position:sticky;top:0;z-index:4}
