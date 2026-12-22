@@ -187,7 +187,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.54 · 26-12-22</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.55 · 26-12-22</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -1488,6 +1488,10 @@ function cardHtml(r, i){
     if(r.memo){
       var ytMatch=r.memo.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
       if(ytMatch) ytVid=ytMatch[1];
+    }
+    // 스코어카드 원본 사진 있으면 맨 앞에 작게 (26-12-22 이사님 「스코어카드 있으면 목록에도 이미지 작게」) — 누르면 크게
+    if(r.score && typeof r.score.img==='string' && r.score.img.indexOf('data:image')===0){
+      thumbs+='<img src="'+r.score.img+'" class="thumb-img" title="스코어카드 — 눌러서 크게" style="width:36px;height:36px;object-fit:cover;object-position:top;border-radius:4px;border:2px solid #2d7a2d;cursor:pointer;flex-shrink:0" onclick="event.stopPropagation();scoreShowImgRec('+i+')">';
     }
     // 이미지: 유튜브 있으면 1개, 없으면 최대 3개
     if(r.media&&r.media.length){
