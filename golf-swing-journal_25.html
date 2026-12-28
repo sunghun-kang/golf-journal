@@ -187,7 +187,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.55 · 26-12-22</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.56 · 26-12-28</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -830,7 +830,7 @@ function openPhoto(recIdx, mediaIdx){
     history.pushState({photoOpen:true}, '');
   }
 }
-// photoByRec: 기록에서 연 사진(true)이면 「2장」은 그 기록 사진만 나란히 + ‹이전/다음›=옆 기록. 전체 사진첩(false)은 예전 그리드 그대로
+// photoByRec: 기록에서 연 사진(true)이면 「2장」「4장」은 그 기록 사진만 나란히(4장 = 최대 4장, 3장뿐이면 3장 · 26-12-28) + ‹이전/다음›=옆 기록. 전체 사진첩(false)은 예전 그리드 그대로
 var photoByRec=false;
 function photoRecRange(i){   // i번 사진이 속한 기록의 사진 구간 {s 시작, n 장수}
   var ri=(photoImgs[i]||{}).recIdx, s=i, e=i;
@@ -838,14 +838,14 @@ function photoRecRange(i){   // i번 사진이 속한 기록의 사진 구간 {s
   while(e<photoImgs.length-1 && photoImgs[e+1].recIdx===ri) e++;
   return {s:s, n:e-s+1};
 }
-function photoRecMode(){ return photoByRec && photoCols===2; }
+function photoRecMode(){ return photoByRec && photoCols>=2; }
 function photoSetCols(c){ photoCols=c; if(photoRecMode()) photoIdx=photoRecRange(photoIdx).s; renderPhoto(); }
 function photoNav(d){
   if(!photoImgs.length) return;
-  if(photoRecMode()){   // 26-12-16 이사님 「2장 보기인데 4장 나오고 너무 작게」 → 기록 안에서 2장씩, 다 보면 옆 기록
+  if(photoRecMode()){   // 26-12-16 이사님 「2장 보기인데 4장 나오고 너무 작게」 → 기록 안에서 2장(4장)씩, 다 보면 옆 기록
     var g=photoRecRange(photoIdx), j;
-    if(d>0){ j=photoIdx+2; if(j>=g.s+g.n){ j=g.s+g.n; if(j>=photoImgs.length) j=0; j=photoRecRange(j).s; } }
-    else { j=photoIdx-2; if(j<g.s){ j=g.s-1; if(j<0) j=photoImgs.length-1; var g2=photoRecRange(j); j=g2.s+Math.floor((g2.n-1)/2)*2; } }
+    if(d>0){ j=photoIdx+photoCols; if(j>=g.s+g.n){ j=g.s+g.n; if(j>=photoImgs.length) j=0; j=photoRecRange(j).s; } }
+    else { j=photoIdx-photoCols; if(j<g.s){ j=g.s-1; if(j<0) j=photoImgs.length-1; var g2=photoRecRange(j); j=g2.s+Math.floor((g2.n-1)/photoCols)*photoCols; } }
     photoIdx=j; renderPhoto(); return;
   }
   if(photoCols!==1) return;
@@ -919,15 +919,15 @@ function renderPhoto(){
     setupPhotoGesture();
   } else if(photoRecMode()){
     var g=photoRecRange(photoIdx), it0=photoImgs[g.s]||{};
-    if(photoIdx<g.s||photoIdx>=g.s+g.n||(photoIdx-g.s)%2) photoIdx=g.s+Math.floor(Math.max(0,photoIdx-g.s)/2)*2;
-    var ps=photoIdx, pn=Math.min(2, g.s+g.n-ps);
+    if(photoIdx<g.s||photoIdx>=g.s+g.n||(photoIdx-g.s)%photoCols) photoIdx=g.s+Math.floor(Math.max(0,photoIdx-g.s)/photoCols)*photoCols;
+    var ps=photoIdx, pn=Math.min(photoCols, g.s+g.n-ps);
     var recs=[]; photoImgs.forEach(function(p){ if(recs[recs.length-1]!==p.recIdx) recs.push(p.recIdx); });
-    nav.style.display = (recs.length>1||g.n>2) ? 'flex':'none';
-    cnt.textContent='기록 '+(recs.indexOf(it0.recIdx)+1)+' / '+recs.length+(g.n>2?' · '+(ps-g.s+1)+(pn>1?'~'+(ps-g.s+pn):'')+' / '+g.n+'장':' · '+g.n+'장');
+    nav.style.display = (recs.length>1||g.n>photoCols) ? 'flex':'none';
+    cnt.textContent='기록 '+(recs.indexOf(it0.recIdx)+1)+' / '+recs.length+(g.n>photoCols?' · '+(ps-g.s+1)+(pn>1?'~'+(ps-g.s+pn):'')+' / '+g.n+'장':' · '+g.n+'장');
     body.style.overflow='hidden'; body.style.display='flex'; body.style.flexDirection='column';
-    // 세로 사진 기준: 남는 화면이 넓으면 옆으로 2장, 좁고 길면(폰 세로) 위아래 2장 — 큰 쪽으로
+    // 세로 사진 기준: 남는 화면이 넓으면 옆으로 2장, 좁고 길면(폰 세로) 위아래로 — 한 장이 가장 크게 나오는 칸 수를 고른다
     var bw=innerWidth, bh=Math.max(200, innerHeight-170);
-    var cols=(pn<2) ? 1 : (bw >= bh*0.75 ? 2 : 1);
+    var cols=1, best=0; for(var c=1;c<=pn;c++){ var fw=Math.min(bw/c, bh/Math.ceil(pn/c)*0.75); if(fw>=best-0.5){ best=fw; cols=c; } }
     var rows=Math.ceil(pn/cols), cells='';
     for(var k=ps;k<ps+pn;k++){
       cells+='<div style="min-width:0;min-height:0;display:flex;align-items:center;justify-content:center">'
