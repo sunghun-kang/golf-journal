@@ -198,7 +198,7 @@
   <header class="hero">
     <div class="hero-top">
       <div>
-        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.68</span></div>
+        <div class="titrow"><h1 id="title">내 자산 한눈에 보기</h1><span class="ver">v01.00.69</span></div>
         <div class="updated" id="updated">준비 중…</div>
       </div>
       <div class="controls" style="flex-shrink:0">
@@ -1039,31 +1039,50 @@ function showChart(){
   }
   // 26-12-04 「그래프 스크롤도 안 돼」: 전엔 width=100% 로 화면 폭에 눌려 넘길 수 없었음 → 점 사이 28px 고정 + 옆으로 넘김
   const WIDE=window.innerWidth>=1100;     // PC: 팝업 2배(26-12-11 이사님)
-  const W=Math.max(WIDE?1180:560, h.length*(WIDE?40:28)), H=WIDE?460:300, PL=64, PR=14, PT=16, PB=40;
+  const W=Math.max(WIDE?1180:560, h.length*(WIDE?40:28)), H=WIDE?460:300, PL=64, PR=64, PT=16, PB=40;   // 오른쪽에도 금액 눈금(스크롤이 오른쪽 끝에 있어 왼쪽 눈금·마지막 날짜가 안 보였음)
   const mn=Math.min(...allv), mx=Math.max(...allv), rng=(mx-mn)||1;
   const x=i=> PL + (W-PL-PR)*(h.length===1?0:i/(h.length-1));
   const y=v=> PT + (H-PT-PB)*(1-(v-mn)/rng);
   let grid="";
   for(let g=0;g<=4;g++){ const gy=PT+(H-PT-PB)*g/4, gv=mx-(rng)*g/4;
     grid+='<line x1="'+PL+'" y1="'+gy+'" x2="'+(W-PR)+'" y2="'+gy+'" stroke="var(--line)" stroke-width="1"/>'
-        +'<text x="'+(PL-6)+'" y="'+(gy+3)+'" text-anchor="end" font-size="10" fill="var(--sub)">'+fmtShortWon(gv)+'</text>'; }
-  const xl=[]; const xstep=Math.max(1, Math.round(h.length/Math.max(3, Math.floor(W/90)))); for(let i=0;i<h.length;i+=xstep) xl.push(i); if(xl[xl.length-1]!==h.length-1) xl.push(h.length-1);
+        +'<text x="'+(PL-6)+'" y="'+(gy+3)+'" text-anchor="end" font-size="10" fill="var(--sub)">'+fmtShortWon(gv)+'</text>'
+        +'<text x="'+(W-PR+8)+'" y="'+(gy+3)+'" font-size="10" fill="var(--sub)">'+fmtShortWon(gv)+'</text>'; }
+  const xl=[]; const xstep=Math.max(1, Math.round(h.length/Math.max(3, Math.floor(W/90)))); for(let i=0;i<h.length;i+=xstep) xl.push(i); if(xl[xl.length-1]!==h.length-1){ if(xl.length>1 && x(h.length-1)-x(xl[xl.length-1])<62) xl.pop(); xl.push(h.length-1); }   // 끝 날짜 글자 겹침 방지
   let xlab=""; xl.forEach(i=>{ xlab+='<text x="'+x(i)+'" y="'+(H-PB+16)+'" text-anchor="middle" font-size="10" fill="var(--sub)">'+h[i].d.slice(2)+'</text>'; });
   let lines="";
   present.forEach(function(s){
     const pts=[]; h.forEach(function(p,i){ if(p[s.k]!=null) pts.push(x(i)+","+y(p[s.k])); });
     if(pts.length>=2) lines+='<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+s.col+'" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
-    // 마지막 점
-    for(let i=h.length-1;i>=0;i--){ if(h[i][s.k]!=null){ lines+='<circle cx="'+x(i)+'" cy="'+y(h[i][s.k])+'" r="3.2" fill="'+s.col+'"/>'; break; } }
+    // 값이 있는 날마다 점(26-12-28 이사님 「그래프는 다 안 그려짐」: 마지막 점만 있어 12월 값이 안 보였음)
+    let lastI=-1; h.forEach(function(p,i){ if(p[s.k]!=null) lastI=i; });
+    h.forEach(function(p,i){ if(p[s.k]!=null) lines+='<circle cx="'+x(i)+'" cy="'+y(p[s.k])+'" r="'+(i===lastI?4:2.6)+'" fill="'+s.col+'"><title>'+s.label+' '+p.d.slice(2)+' '+fmtShortWon(p[s.k])+'</title></circle>'; });
   });
+  // 기관별 그래프: 표의 └ 줄(토스증권·NH·은행…)을 날짜 자리 그대로 아래에 그림 (26-12-28)
+  const ACOL=["#2f6fed","#d9a400","#e5342a","#f08a24","#12a06e","#0f766e","#7c5cff","#8a5a2b","#64748b","#d6408f"];
+  const accs=PORT.accounts.map(function(a,i){ return {n:a.name,col:ACOL[i%ACOL.length]}; }).filter(function(a){ return h.some(function(p){ return p.meAcc&&p.meAcc[a.n]!=null; }); });
+  let accSvg="", accLegend="";
+  if(accs.length){
+    let am=1; h.forEach(function(p){ accs.forEach(function(a){ if(p.meAcc&&p.meAcc[a.n]!=null) am=Math.max(am,p.meAcc[a.n]); }); });
+    const H2=WIDE?360:280, y2=v=> PT + (H2-PT-PB)*(1-v/am); let g2="", l2="";
+    for(let g=0;g<=4;g++){ const gy=PT+(H2-PT-PB)*g/4, t=fmtShortWon(am*(1-g/4));
+      g2+='<line x1="'+PL+'" y1="'+gy+'" x2="'+(W-PR)+'" y2="'+gy+'" stroke="var(--line)" stroke-width="1"/><text x="'+(PL-6)+'" y="'+(gy+3)+'" text-anchor="end" font-size="10" fill="var(--sub)">'+t+'</text><text x="'+(W-PR+8)+'" y="'+(gy+3)+'" font-size="10" fill="var(--sub)">'+t+'</text>'; }
+    accs.forEach(function(a){ const pts=[]; let last=null;
+      h.forEach(function(p,i){ const v=p.meAcc?p.meAcc[a.n]:null; if(v==null) return; last=v; pts.push(x(i)+","+y2(v));
+        l2+='<circle cx="'+x(i)+'" cy="'+y2(v)+'" r="2.6" fill="'+a.col+'"><title>'+esc(a.n)+' '+p.d.slice(2)+' '+fmtShortWon(v)+'</title></circle>'; });
+      if(pts.length>=2) l2+='<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+a.col+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+      accLegend+='<span style="font-size:12px;font-weight:700;color:var(--ink)"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:'+a.col+';margin-right:4px;vertical-align:middle"></span>'+esc(a.n)+' '+fmtShortWon(last)+'</span>'; });
+    accSvg='<svg id="chartAcc" viewBox="0 0 '+W+' '+H2+'" width="'+W+'" height="'+H2+'" style="display:block;border-top:1px solid var(--line)">'+g2+l2+xlab.split('y="'+(H-PB+16)+'"').join('y="'+(H2-PB+16)+'"')+'</svg>';
+    accLegend='<div style="display:flex;gap:12px;flex-wrap:wrap;margin:0 0 8px"><span style="font-size:12px;color:var(--sub)">아래 그래프(기관별)</span>'+accLegend+'</div>';
+  }
   const svg='<div id="chartGraph" style="overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;border:1px solid var(--line);border-radius:8px">'
-    +'<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" style="display:block">'+grid+lines+xlab+'</svg></div>';
+    +'<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" style="display:block">'+grid+lines+xlab+'</svg>'+accSvg+'</div>';
   // 범례 + 현재값
   let legend='<div style="display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 8px">';
-  present.forEach(function(s){ let lastV=null; for(let i=h.length-1;i>=0;i--){ if(h[i][s.k]!=null){ lastV=h[i][s.k]; break; } }
-    legend+='<span style="font-size:12px;font-weight:700;color:var(--ink)"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:'+s.col+';margin-right:4px;vertical-align:middle"></span>'+s.label+' '+fmtShortWon(lastV)+'</span>'; });
+  present.forEach(function(s){ let lastV=null, lastD=""; for(let i=h.length-1;i>=0;i--){ if(h[i][s.k]!=null){ lastV=h[i][s.k]; lastD=h[i].d; break; } }
+    legend+='<span style="font-size:12px;font-weight:700;color:var(--ink)"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:'+s.col+';margin-right:4px;vertical-align:middle"></span>'+s.label+' '+fmtShortWon(lastV)+(s.k!=="me"&&lastD<thisMonday()?'<span style="font-weight:400;color:var(--sub)"> ('+lastD.slice(5)+' 뒤 입력 없음)</span>':'')+'</span>'; });
   legend+='</div>';
-  box.innerHTML=inp+legend+svg;
+  box.innerHTML=inp+legend+accLegend+svg;
   CHART_X={}; h.forEach(function(p,i){ CHART_X[p.d]=x(i); });
   const gEl=document.getElementById("chartGraph"); if(gEl) setTimeout(function(){ gEl.scrollLeft=gEl.scrollWidth; },40); // 최근이 보이게
   chartScrollToWeek();
