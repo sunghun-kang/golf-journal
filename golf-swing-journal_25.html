@@ -187,7 +187,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.56 · 26-12-28</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.57 · 26-12-28</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -911,7 +911,7 @@ function renderPhoto(){
     var it=photoImgs[photoIdx]||{};
     var ptx=photoRecText(it);
     photoTopCap(it, (ptx?'<button class="pcbtn" style="background:'+(photoHideText?'#7a5bb5':'#555')+';opacity:1" onclick="photoToggleText()" title="본문 보이기/숨기기">📝 본문'+(photoHideText?' 보기':' 접기')+'</button>':'')
-      +'<button class="pcbtn" style="background:#2f6fb0;opacity:1" onclick="downloadPhoto()">⬇ 저장</button>', '사진 한번 누름=본문 접기/펴기 · 휠·두손가락·더블탭=확대');
+      +'<button class="pcbtn" style="background:#2f6fb0;opacity:1" onclick="downloadPhoto()">⬇ 저장</button>', '사진 한번 누름=본문 접기/펴기 · 휠·두손가락·더블탭=확대 · 확대 뒤 끌기=이동');
     body.innerHTML=(photoHideText?'':ptx)+'<div id="photo-zoom" style="flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none">'
       +'<img id="pimg" src="'+it.src+'" onclick="'+(ptx?'photoImgClick()':'')+'" style="width:100%;height:100%;object-fit:contain;transform-origin:center center;transition:none;will-change:transform">'
       +'</div>';
@@ -952,12 +952,18 @@ function renderPhoto(){
   }
 }
 // 사진 확대: 두손가락 핀치 / 마우스 휠 / 더블탭 · 확대 시 드래그 이동 · 1배율일 때만 좌우스와이프 넘김
+var _photoPan=null;   // 확대 중이면 화살표 키로 옮김
 function setupPhotoGesture(){
   var wrap=document.getElementById('photo-zoom'), img=document.getElementById('pimg'); if(!wrap||!img) return;
   // 26-12-16 이사님 「손으로 확대하고 손 놓으면 원래로 돌아감」: 두 손가락을 하나씩 뗄 때 두 번 누름(더블탭)으로 잘못 읽어 되돌렸음
   //  + 뗀 뒤 click 이 본문 접기(다시 그림)로 가서 확대가 풀렸음 → 손가락 둘이 닿은 동작(multi)은 다 뗄 때까지 탭으로 안 셈 · 확대 중 한 번 누름은 본문 접기 안 함
   var scale=1, tx=0, ty=0, sx=0, sy=0, swx=0, swy=0, panning=false, pinchD=0, pinchS=1, lastTap=0, multi=false, moved=false;
-  function apply(){ img.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')'; img.dataset.z=(scale>1.03||multi)?'1':''; }
+  function lim(){   // 끌다가 사진이 화면 밖으로 사라지지 않게: 보이는 사진 크기만큼만 움직임
+    var w=wrap.clientWidth, h=wrap.clientHeight, ar=(img.naturalWidth/img.naturalHeight)||(w/h), iw=Math.min(w,h*ar), ih=Math.min(h,w/ar);
+    var mx=Math.max(0,(iw*scale-w)/2), my=Math.max(0,(ih*scale-h)/2);
+    tx=Math.max(-mx,Math.min(mx,tx)); ty=Math.max(-my,Math.min(my,ty));
+  }
+  function apply(){ if(scale>1.03) lim(); wrap.style.cursor=(scale>1.03)?'grab':''; img.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')'; img.dataset.z=(scale>1.03||multi)?'1':''; }
   function reset(){ scale=1; tx=0; ty=0; apply(); }
   function dist(t){ return Math.hypot(t[0].clientX-t[1].clientX, t[0].clientY-t[1].clientY); }
   wrap.addEventListener('touchstart', function(e){
@@ -978,8 +984,22 @@ function setupPhotoGesture(){
     }
   }, {passive:true});
   wrap.addEventListener('dblclick', function(){ clearTimeout(_ptTimer); if(scale>1.03) reset(); else { scale=2.6; apply(); } });
-  wrap.addEventListener('wheel', function(e){ e.preventDefault(); scale=Math.max(1,Math.min(5, scale*(e.deltaY<0?1.15:0.87))); if(scale<=1.03){ tx=0; ty=0; } apply(); }, {passive:false});
+  wrap.addEventListener('wheel', function(e){ e.preventDefault(); var s0=scale, rc=wrap.getBoundingClientRect(), px=e.clientX-rc.left-rc.width/2, py=e.clientY-rc.top-rc.height/2;
+    scale=Math.max(1,Math.min(5, scale*(e.deltaY<0?1.15:0.87))); tx=px-(px-tx)*scale/s0; ty=py-(py-ty)*scale/s0;   // 마우스가 있는 곳을 중심으로 확대
+    if(scale<=1.03){ tx=0; ty=0; } apply(); }, {passive:false});
+  // PC: 확대한 뒤 마우스로 끌어서 옮기기 (26-12-28 이사님 「확대후 마우스 위로 이동이 안됨」) · 화살표 키 ↑↓←→ 도 됨
+  var mdrag=false, mx0=0, my0=0;
+  img.draggable=false; wrap.style.userSelect='none';
+  wrap.addEventListener('mousedown', function(e){ if(scale>1.03) e.preventDefault(); });   // 끌 때 글자가 파랗게 선택되지 않게
+  wrap.addEventListener('pointerdown', function(e){ if(e.pointerType!=='mouse'||e.button!==0||scale<=1.03) return; e.preventDefault(); mdrag=true; mx0=e.clientX; my0=e.clientY; wrap.setPointerCapture(e.pointerId); wrap.style.cursor='grabbing'; });
+  wrap.addEventListener('pointermove', function(e){ if(!mdrag) return; tx+=e.clientX-mx0; ty+=e.clientY-my0; mx0=e.clientX; my0=e.clientY; apply(); wrap.style.cursor='grabbing'; });
+  ['pointerup','pointercancel'].forEach(function(n){ wrap.addEventListener(n, function(){ if(mdrag){ mdrag=false; apply(); } }); });
+  _photoPan=function(dx,dy){ if(!wrap.isConnected||scale<=1.03) return false; tx+=dx; ty+=dy; apply(); return true; };
 }
+document.addEventListener('keydown', function(e){
+  var pm=document.getElementById('photo-modal'); if(!pm||pm.style.display!=='flex'||photoCols!==1||!_photoPan) return;
+  var d={ArrowUp:[0,120],ArrowDown:[0,-120],ArrowLeft:[120,0],ArrowRight:[-120,0]}[e.key]; if(d && _photoPan(d[0],d[1])) e.preventDefault();
+});
 function downloadPhoto(){
   var it=photoImgs[photoIdx]; if(!it||!it.src) return;
   var ext=(it.src.indexOf('image/png')>=0)?'png':'jpg';
