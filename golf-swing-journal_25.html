@@ -187,7 +187,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.58 · 26-12-29</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.59 · 26-12-30</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -453,13 +453,32 @@ function pendClear(id){ var p=getPend(); var ui=p.up.indexOf(id); if(ui>=0)p.up.
 // 너무 큰 기록은 영상(→사진) 빼고 올림, 뺀 것은 이 기기에만 (26-11-02 이사님: 「영상이 너무 커서 안 올라가면 영상 빼고 올리기, 영상은 로컬에만」)
 // 서버 한 행 6MB 까지 실측 OK(11/01) → 5MB 넘으면 큰 것부터 뺌. 뺀 미디어는 로컬 기록에 local:true 표시 → 다음 저장 때도 안 올림
 var SRV_MAX=5*1000*1000, _srvStripped=0;
+// 서버에 올릴 크기와, 한도를 넘을 때 빠질 미디어 (영상 먼저 → 큰 것부터)
+function srvPlan(r){
+  var up=(r.media||[]).filter(function(m){ return !m.local; }), len=function(m){ return String(m.data||'').length; };
+  var size=JSON.stringify(r).length - (r.media||[]).filter(function(m){ return m.local; }).reduce(function(a,m){ return a+len(m); },0);
+  var left=size, drop=[];
+  up.slice().sort(function(a,b){ return (a.type==='video'?0:1)-(b.type==='video'?0:1) || len(b)-len(a); })
+    .forEach(function(m){ if(left>SRV_MAX){ drop.push(m); left-=len(m); } });
+  return {size:size, drop:drop};
+}
+// 저장 누를 때 용량 초과 안내 — 새 글·수정 모두 (26-12-30 이사님: 「용량을 초과할 것 같으면 저장할 때 용량 초과라고 안내」)
+// 확인 = 그대로 저장(넘친 것은 이 기기에만), 취소 = 편집창으로 돌아가 빼기. 아무것도 안 바꾸고 먼저 물음
+function sizeOkToSave(rec){
+  var p=srvPlan(rec); if(p.size<=SRV_MAX) return true;
+  var mb=function(n){ return (Math.ceil(n/1e5)/10).toFixed(1)+'MB'; };
+  var name=function(m){ return (rec.media.indexOf(m)+1)+'번째 '+(m.type==='video'?'영상':m.type==='image'?'사진':'문서')+' '+mb(String(m.data||'').length); };
+  var list=p.drop.slice(0,5).map(function(m){ return '· '+name(m); }).join('\n')+(p.drop.length>5?'\n· 그 밖 '+(p.drop.length-5)+'개':'');
+  return confirm('⚠️ 용량 초과\n\n이 글 '+mb(p.size)+' / 한도 '+mb(SRV_MAX)+' ('+mb(p.size-SRV_MAX)+' 넘음)\n'
+    +(p.drop.length?'\n서버에 못 올라가는 것:\n'+list+'\n':'')
+    +'\n[취소] 돌아가서 사진·영상을 빼기\n[확인] 그대로 저장'+(p.drop.length?' (위의 것은 이 기기에서만 보임)':''));
+}
 function srvRow(row){
   var r=row.data; if(!r||!r.media||!r.media.length||String(row.id||'').indexOf('__')===0) return row;
   var keep=r.media.filter(function(m){ return !m.local; });
-  var size=JSON.stringify(r).length - r.media.filter(function(m){ return m.local; }).reduce(function(a,m){ return a+String(m.data||'').length; },0);
-  if(size>SRV_MAX){
-    keep.slice().sort(function(a,b){ return (a.type==='video'?0:1)-(b.type==='video'?0:1) || String(b.data||'').length-String(a.data||'').length; })
-      .forEach(function(m){ if(size>SRV_MAX){ m.local=true; size-=String(m.data||'').length; _srvStripped++; } });
+  var drop=srvPlan(r).drop;
+  if(drop.length){
+    drop.forEach(function(m){ m.local=true; _srvStripped++; });
     keep=r.media.filter(function(m){ return !m.local; });
     try{ save(); }catch(e){}
   }
@@ -2050,6 +2069,7 @@ function saveMod(){
     updatedAt: now
   };
   if(pendingScore && (scoreHasData(pendingScore) || pendingScore.venue || pendingScore.front.course || pendingScore.back.course)) rec.score=pendingScore;   // ⛳ 스코어
+  if(!sizeOkToSave(rec)) return;   // 용량 초과 → 취소하면 편집창 그대로
   if(editIdx>=0){
     var existing = data[editIdx];
     rec.id = existing.id || (date+'_'+(title||'').substring(0,10).replace(/\s/g,'_')+'_'+Math.random().toString(36).substr(2,4));
