@@ -64,24 +64,23 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 .acts button:hover{background:#f0f0ee}
 /* 💬 답글 (27-01-02) */
 .acts button.rp-chip{background:#fff6d6;border-color:#ecd68a;color:#7a5a00;font-weight:700}
-.rp-line{display:flex;align-items:flex-start;gap:4px;margin:2px 0 0 10px;font-size:0.8rem;line-height:1.5;color:#44607c;cursor:pointer;min-width:0}
+.rp-line{display:flex;align-items:flex-start;gap:4px;margin:3px 0 0 4px;font-size:0.87rem;line-height:1.4;color:#222;cursor:pointer;min-width:0}
 .rp-line:hover .rp-lt{text-decoration:underline}
-.rp-arrow{color:#999;flex-shrink:0}.rp-ai{flex-shrink:0;font-size:0.72rem}
+.rp-arrow{color:#1a4d9e;font-weight:900;font-size:1.5rem;line-height:0.8;flex-shrink:0;-webkit-text-stroke:0.6px #1a4d9e}.rp-ai{flex-shrink:0}   /* 글 제목과 같은 크기, 화살표는 크게 (27-01-02 상무님) */
 .rp-lt{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0}
-.rp-ld{color:#999;font-size:0.7rem;flex-shrink:0;margin-left:auto;line-height:1.7}
-.rp-jump{display:block;background:#fff9e6;border:1px solid #ecd68a;border-radius:8px;color:#7a5a00;font:inherit;font-size:0.78rem;font-weight:700;padding:3px 10px;margin:0 0 6px;cursor:pointer}
+.rp-ld{color:#777;font-size:0.78rem;flex-shrink:0;margin-left:auto;line-height:1.7}
+.rp-jump{display:block;background:#fff9e6;border:1px solid #ecd68a;border-radius:8px;color:#7a5a00;font:inherit;font-size:0.87rem;font-weight:700;padding:3px 10px;margin:0 0 6px;cursor:pointer}
 .rp-box{margin-top:12px;border-top:1px dashed #cfd6cf;padding-top:8px;white-space:normal}
-.rp-head{font-size:0.82rem;font-weight:700;color:#444;margin-bottom:4px}
+.rp-head{font-size:0.87rem;font-weight:700;color:#444;margin-bottom:4px}
 .rp-item{background:#fff9e6;border-left:3px solid #ecd68a;border-radius:0 10px 10px 10px;padding:6px 10px;margin:6px 0 6px 10px}
 .rp-item.ai{background:#eef4fb;border-left-color:#a9c6e6}
-.rp-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.74rem}
+.rp-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.87rem}
 .rp-by{font-weight:700;color:#333}
-.rp-at{color:#888}
+.rp-at{color:#777;font-size:0.78rem}
 .rp-act{margin-left:auto;display:flex;gap:4px}
-.rp-act button{background:#fff;border:1px solid #ddd;border-radius:5px;padding:1px 7px;font:inherit;font-size:0.7rem;color:#666;cursor:pointer}
-.rp-tx{font-size:0.82rem;line-height:1.8;color:#333;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
-.rp-tx.multi::first-line{font-weight:700}
-.rp-add{background:#fff;border:1px solid #bfcbbf;border-radius:14px;color:#2d6a2d;font:inherit;font-size:0.8rem;font-weight:700;padding:4px 14px;margin:4px 0 2px 10px;cursor:pointer}
+.rp-act button{background:#fff;border:1px solid #ddd;border-radius:5px;padding:1px 7px;font:inherit;font-size:0.78rem;color:#666;cursor:pointer}
+.rp-tx{font-size:0.87rem;line-height:1.8;color:#333;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
+.rp-add{background:#fff;border:1px solid #bfcbbf;border-radius:14px;color:#2d6a2d;font:inherit;font-size:0.87rem;font-weight:700;padding:4px 14px;margin:4px 0 2px 10px;cursor:pointer}
 #rp-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:120;align-items:flex-start;justify-content:flex-start;padding:60px 0 10px}
 .rp-win{background:#fff;border-radius:12px;flex-shrink:0;padding:14px;box-sizing:border-box}
 #rpQuote{background:#f2f4f2;border-left:3px solid #b8c4b8;border-radius:4px;color:#666;font-size:0.8rem;padding:5px 9px;margin:8px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -98,7 +97,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 .pcbtn.pnav:hover{background:#3d86d1}
 .pcbtn.pnav:active{background:#24578c}
 .ptext a[style*="underline"]{color:#8cc4ff!important}  /* 사진 위 본문칸(어두운 바탕)의 일반 링크 */
-.memo{font-size:0.82rem;line-height:1.8;color:#444;white-space:pre-wrap}
+.memo{font-size:0.87rem;line-height:1.8;color:#444;white-space:pre-wrap}
 
 /* 모달 */
 .ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:flex-start;justify-content:center;padding-top:40px;overflow-y:auto}
@@ -214,7 +213,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.63 · 27-01-02</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.64 · 27-01-02</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -1691,9 +1690,9 @@ function rpHtml(r,i){   // i<0 = 보기만 (달력·테마)
   if(L.length) h+='<div class="rp-head">💬 답글 '+L.length+'</div>';
   L.forEach(function(x,k){
     var ai=x.by==='AI';
-    h+='<div class="rp-item'+(ai?' ai':'')+'"><div class="rp-top"><span class="rp-by">↳ '+(ai?'🧠 AI분석':esc(x.by||'나'))+'</span><span class="rp-at">'+rpWhen(x.at)+(x.ed?' · 고침':'')+'</span>'
+    h+='<div class="rp-item'+(ai?' ai':'')+'"><div class="rp-top"><span class="rp-arrow">↳</span><span class="rp-by">'+(ai?'🧠 AI분석':esc(x.by||'나'))+'</span><span class="rp-at">'+rpWhen(x.at)+(x.ed?' · 고침':'')+'</span>'
       +(i>=0?'<span class="rp-act"><button onclick="rpOpen('+i+','+k+')">수정</button><button onclick="rpDel('+i+','+k+')">삭제</button></span>':'')
-      +'</div><div class="rp-tx'+(String(x.text||'').indexOf('\n')>0?' multi':'')+'">'+thBlink(hilite(x.text))+'</div></div>';
+      +'</div><div class="rp-tx">'+rpBody(x)+'</div></div>';
   });
   if(i>=0) h+='<button class="rp-add" onclick="rpOpen('+i+',-1)">💬 답글 달기</button>';
   return h+'</div>';
@@ -1705,6 +1704,7 @@ function rpListHtml(r,i){
     return '<div class="rp-line" onclick="event.stopPropagation();rpGo('+i+','+k+')"><span class="rp-arrow">↳</span>'+(x.by==='AI'?'<span class="rp-ai">🧠</span>':'')+'<span class="rp-lt">'+thBlink(esc(rpTitle(x)))+'</span><span class="rp-ld">'+shortY(String(x.at||'').slice(0,10)).slice(3)+'('+dow(String(x.at||'').slice(0,10))+')</span></div>';
   }).join('');
 }
+function rpBody(x){ var t=String(x.text||''), p=t.indexOf('\n'); return p>0?'<b>'+thBlink(hilite(t.slice(0,p)))+'</b>'+thBlink(hilite(t.slice(p))):thBlink(hilite(t)); }   // 여러 줄이면 첫 줄(제목) 굵게
 function rpGo(i,k){   // 글을 펼치고 답글 자리로
   var b=document.getElementById('b'+i), vb=document.getElementById('vb'+i), e=document.getElementById('rp'+i); if(!b||!e) return;
   if(k>=0 && e.querySelectorAll('.rp-item')[k]) e=e.querySelectorAll('.rp-item')[k];
