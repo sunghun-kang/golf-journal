@@ -187,7 +187,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.60 · 27-01-01</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.61 · 27-01-01</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -1431,7 +1431,7 @@ function showCpop(ds){
     if(r.vt==='E') tags+='<span class="cpop-tag" style="background:#eddfca;color:#96591c">E 영어</span>';
     if(r.vt==='C') tags+='<span class="cpop-tag" style="background:#f7e0c2;color:#b7620a">C 회사</span>';
     if(r.vt==='A') tags+='<span class="cpop-tag" style="background:#d3e9e9;color:#0e8383">🔍 분석</span>';
-    if(r.sub){ var _sct=subTint(r.vt); tags+='<span class="cpop-tag" style="background:'+_sct.bg+';color:'+_sct.fg+'">'+esc(r.sub)+'</span>'; }
+    if(r.sub && !subIsAI(r)){ var _sct=subTint(r.vt); tags+='<span class="cpop-tag" style="background:'+_sct.bg+';color:'+_sct.fg+'">'+esc(r.sub)+'</span>'; }
     if(r.venue) tags+='<span class="cpop-tag" style="background:#888;font-weight:700">'+esc(r.venue)+'</span>';
     if(r.members) tags+='<span class="cpop-tag" style="background:#4a7a4a;font-weight:700">'+esc(r.members)+'</span>';
     if(r.important) tags+='<span class="cpop-tag" style="background:#d42020">🔴 중요</span>';
@@ -1482,7 +1482,7 @@ function cardHtml(r, i){
   if(isTidy) vtHtml=AI_SVG2+'<span style="background:#d7e6f4;color:#2b76ab;font-weight:700;font-size:0.72rem;height:22px;padding:0 9px;border-radius:11px;display:inline-flex;align-items:center;box-sizing:border-box;flex-shrink:0;margin-left:2px">AI정리</span>';
   else if(isAnalysis) vtHtml='<span style="font-size:0.85rem;display:inline-flex;align-items:center;flex-shrink:0">🧠</span><span style="background:#fbe8d6;color:#c77a2f;font-weight:700;font-size:0.72rem;height:22px;padding:0 9px;border-radius:11px;display:inline-flex;align-items:center;box-sizing:border-box;flex-shrink:0;margin-left:2px">AI분석</span>';
   else if(isSum || isAI) vtHtml=AI_SVG+'<span style="background:#d5efdf;color:#10894f;font-weight:700;font-size:0.72rem;height:22px;padding:0 9px;border-radius:11px;display:inline-flex;align-items:center;box-sizing:border-box;flex-shrink:0;margin-left:2px">AI요약</span>';
-  if(r.sub){   // 2단계 세부구분 뱃지(연한 톤)
+  if(r.sub && !subIsAI(r)){   // 2단계 세부구분 뱃지(연한 톤)
     var _sc=subTint(r.vt);
     vtHtml+='<span style="background:'+_sc.bg+';color:'+_sc.fg+';font-weight:700;font-size:0.82rem;height:22px;padding:0 9px;border-radius:11px;display:inline-flex;align-items:center;box-sizing:border-box;flex-shrink:0;margin-left:3px">'+esc(r.sub)+'</span>';
   }
@@ -2987,6 +2987,8 @@ function exportExcel(){
 }
 
 var FLT_IDS=['flt-f','flt-s','flt-n','flt-ai','flt-l','flt-e','flt-c','flt-star','flt-pin'];
+// 세부 칸에도 「AI분석」이라고 적혀 있으면 구분 표시와 겹쳐 두 번 보임 → 한 번만 (27-01-01 이사님 「보기에 보면 AI 분석이 두 번 나와」)
+function subIsAI(r){ return isAIRec(r) && /^\s*AI\s*(?:요약|정리|분석)\s*$/.test(r.sub||''); }
 function isAIRec(r){ return !!(r && (r.ai || /^\s*(?:🤖|📊|🧠)/.test(r.title||'') || /AI(?:요약|정리|분석)/.test(r.title||''))); }
 function saveFilters(){
   try{
@@ -4381,32 +4383,72 @@ try{ mtgLoadLocal(function(){ try{ mtgPull(); }catch(e){} }); }catch(e){}
 
 // ===== 📸 현재 화면 스크린샷 (html2canvas 지연로딩 → 공유/저장) =====
 function _snapDL(blob,name){ var url=URL.createObjectURL(blob); var a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},2000); }
-function _snapRun(){
-  var btn=document.getElementById("snapBtn");
-  var prev=btn?btn.innerHTML:""; if(btn){ btn.innerHTML="⏳"; btn.style.visibility="hidden"; }
-  try{
-    html2canvas(document.body,{ x:window.scrollX, y:window.scrollY, width:window.innerWidth, height:window.innerHeight,
-      useCORS:true, backgroundColor:"#efefea", scale:Math.min(2,(window.devicePixelRatio||1)) })
-    .then(function(canvas){
-      if(btn){ btn.style.visibility="visible"; btn.innerHTML=prev; }
-      canvas.toBlob(function(blob){
-        if(!blob){ alert("캡처 실패(다시 시도)"); return; }
-        var name="강Story_"+(typeof stampKST==="function"?stampKST():Date.now())+".png";
-        try{ var file=new File([blob],name,{type:"image/png"});
-          if(navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file],title:name}).catch(function(){}); return; }
-        }catch(e){}
-        _snapDL(blob,name);
-      },"image/png");
-    }).catch(function(e){ if(btn){ btn.style.visibility="visible"; btn.innerHTML=prev; } alert("캡처 오류: "+e); });
-  }catch(e){ if(btn){ btn.style.visibility="visible"; btn.innerHTML=prev; } alert("캡처 오류: "+e); }
+// 27-01-01(금) 이사님 「지금 화면 캡처 안 되고 옛날 게 캡처」: 기록 전체를 그리느라 6초 넘게 걸리면 폰이 공유 창을 막는데, 앱이 말없이 끝나 새 사진이 안 남았음.
+// → 화면에 보이는 것만 그려 빠르게 + 공유가 막히면 찍은 사진을 띄워 저장·공유 단추를 보여 줌
+var _snapBusy=false;
+function _snapDone(){ _snapBusy=false; var b=document.getElementById("snapBtn"); if(b) b.innerHTML="📸"; }
+function _snapView(){ var q=window.visualViewport; return q?{l:q.offsetLeft,t:q.offsetTop,w:q.width,h:q.height,s:q.scale||1}:{l:0,t:0,w:window.innerWidth,h:window.innerHeight,s:1}; }
+function _snapShow(blob,name,file){
+  var v=_snapView();
+  var old=document.getElementById("snapOv"); if(old) old.remove();
+  var url=URL.createObjectURL(blob), ov=document.createElement("div"); ov.id="snapOv";
+  ov.style.cssText="position:fixed;left:"+v.l+"px;top:"+v.t+"px;width:"+v.w+"px;height:"+v.h+"px;background:rgba(0,0,0,.72);z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px;box-sizing:border-box";
+  var im=document.createElement("img"); im.src=url; im.style.cssText="max-width:92%;max-height:76vh;border:2px solid #fff;border-radius:6px;background:#fff";
+  var row=document.createElement("div"); row.style.cssText="display:flex;gap:10px";
+  function bt(s,bg,f){ var x=document.createElement("button"); x.textContent=s; x.style.cssText="background:"+bg+";color:#fff;border:none;border-radius:8px;padding:11px 20px;font-size:1rem;font-weight:700"; x.onclick=f; row.appendChild(x); }
+  function close(){ ov.remove(); URL.revokeObjectURL(url); }
+  bt("저장","#1b6b2b",function(){ _snapDL(blob,name); close(); });
+  if(file) bt("공유","#245fb0",function(){ navigator.share({files:[file],title:name}).then(close,function(e){ if(!e||e.name!=="AbortError") alert("공유가 안 돼요. 「저장」을 눌러 주세요."); }); });
+  bt("닫기","#777",close);
+  ov.appendChild(im); ov.appendChild(row); document.body.appendChild(ov);
 }
+function _snapRun(){
+  // 폰은 앱이 화면보다 넓게 그려져 확대·밀기가 되므로, 눈에 보이는 영역(visualViewport)을 찍음. 예전엔 다른 자리가 찍혔음
+  var de=document.documentElement, v=_snapView(), sx=window.scrollX, sy=window.scrollY;
+  var list=document.getElementById("list"), skip=new Set(), first=null, firstTop=0, listH=0;
+  if(list){ listH=list.getBoundingClientRect().height;
+    Array.prototype.forEach.call(list.children,function(c){ var r=c.getBoundingClientRect();
+      if(r.bottom<v.t-60||r.top>v.t+v.h+60) skip.add(c); else if(!first){ first=c; firstTop=r.top+sy; } }); }
+  if(first) first.setAttribute("data-snap1","1");
+  function off(){ if(first) first.removeAttribute("data-snap1"); }
+  function fail(e){ off(); _snapDone(); alert("캡처 오류: "+e); }
+  try{
+    html2canvas(document.body,{ x:sx+v.l, y:sy+v.t, width:v.w, height:v.h, scrollX:sx, scrollY:sy, windowWidth:de.clientWidth, windowHeight:de.clientHeight,
+      useCORS:true, imageTimeout:4000, backgroundColor:"#efefea", scale:Math.min(3,(window.devicePixelRatio||1)*v.s),
+      ignoreElements:function(el){ return el.id==="snapBtn"||skip.has(el); },
+      onclone:function(d){   // 뺀 기록만큼 빈자리를 채워 보이는 기록이 제자리에 오게
+        var l=d.getElementById("list"); if(!l) return; var w=d.defaultView;
+        var s=d.createElement("div"); s.style.height="0px"; l.insertBefore(s,l.firstChild);
+        var c=d.querySelector("[data-snap1]");
+        if(c) s.style.height=Math.max(0,firstTop-(c.getBoundingClientRect().top+w.scrollY))+"px";
+        l.style.boxSizing="border-box"; l.style.minHeight=listH+"px";
+        w.scrollTo(sx,sy);
+        if(c){ var df=firstTop-(c.getBoundingClientRect().top+w.scrollY); if(df) s.style.height=Math.max(0,parseFloat(s.style.height)+df)+"px"; w.scrollTo(sx,sy); }
+      } })
+    .then(function(canvas){
+      off();
+      canvas.toBlob(function(blob){
+        _snapDone();
+        if(!blob){ alert("캡처 실패(다시 시도)"); return; }
+        var name="강Story_"+(typeof stampKST==="function"?stampKST():Date.now())+".png", file=null;
+        try{ file=new File([blob],name,{type:"image/png"}); if(!(navigator.canShare && navigator.canShare({files:[file]}))) file=null; }catch(e){ file=null; }
+        if(!file){ _snapDL(blob,name); return; }
+        navigator.share({files:[file],title:name}).catch(function(e){ if(e && e.name==="AbortError") return; _snapShow(blob,name,file); });
+      },"image/png");
+    }).catch(fail);
+  }catch(e){ fail(e); }
+}
+var _snapLibP=null;
+function _snapLib(){
+  if(window.html2canvas) return Promise.resolve();
+  if(!_snapLibP) _snapLibP=new Promise(function(ok,no){ var s=document.createElement("script"); s.src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"; s.onload=ok; s.onerror=function(){ _snapLibP=null; s.remove(); no(); }; document.head.appendChild(s); });
+  return _snapLibP;
+}
+setTimeout(function(){ _snapLib().catch(function(){}); },6000);   // 미리 받아 두어 첫 캡처도 빠르게
 function snapShot(){
-  if(window.html2canvas){ _snapRun(); return; }
+  if(_snapBusy) return; _snapBusy=true;
   var btn=document.getElementById("snapBtn"); if(btn) btn.innerHTML="⏳";
-  var s=document.createElement("script"); s.src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
-  s.onload=function(){ _snapRun(); };
-  s.onerror=function(){ if(btn) btn.innerHTML="📸"; alert("스크린샷 도구 로딩 실패(인터넷 확인 후 다시)"); };
-  document.head.appendChild(s);
+  _snapLib().then(function(){ setTimeout(_snapRun,30); },function(){ _snapDone(); alert("스크린샷 도구 로딩 실패(인터넷 확인 후 다시)"); });
 }
 </script>
 
