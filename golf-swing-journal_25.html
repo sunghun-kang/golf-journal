@@ -62,6 +62,33 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 .acts{margin-left:auto;display:flex;gap:4px;flex-shrink:0}
 .acts button{background:none;border:1px solid #ddd;border-radius:5px;padding:1px 6px;font-size:0.66rem;cursor:pointer;color:#666;font-family:inherit}
 .acts button:hover{background:#f0f0ee}
+/* 💬 답글 (27-01-02) */
+.acts button.rp-chip{background:#fff6d6;border-color:#ecd68a;color:#7a5a00;font-weight:700}
+.rp-line{display:flex;align-items:flex-start;gap:4px;margin:2px 0 0 10px;font-size:0.8rem;line-height:1.5;color:#44607c;cursor:pointer;min-width:0}
+.rp-line:hover .rp-lt{text-decoration:underline}
+.rp-arrow{color:#999;flex-shrink:0}.rp-ai{flex-shrink:0;font-size:0.72rem}
+.rp-lt{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0}
+.rp-ld{color:#999;font-size:0.7rem;flex-shrink:0;margin-left:auto;line-height:1.7}
+.rp-jump{display:block;background:#fff9e6;border:1px solid #ecd68a;border-radius:8px;color:#7a5a00;font:inherit;font-size:0.78rem;font-weight:700;padding:3px 10px;margin:0 0 6px;cursor:pointer}
+.rp-box{margin-top:12px;border-top:1px dashed #cfd6cf;padding-top:8px;white-space:normal}
+.rp-head{font-size:0.82rem;font-weight:700;color:#444;margin-bottom:4px}
+.rp-item{background:#fff9e6;border-left:3px solid #ecd68a;border-radius:0 10px 10px 10px;padding:6px 10px;margin:6px 0 6px 10px}
+.rp-item.ai{background:#eef4fb;border-left-color:#a9c6e6}
+.rp-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.74rem}
+.rp-by{font-weight:700;color:#333}
+.rp-at{color:#888}
+.rp-act{margin-left:auto;display:flex;gap:4px}
+.rp-act button{background:#fff;border:1px solid #ddd;border-radius:5px;padding:1px 7px;font:inherit;font-size:0.7rem;color:#666;cursor:pointer}
+.rp-tx{font-size:0.82rem;line-height:1.8;color:#333;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
+.rp-tx.multi::first-line{font-weight:700}
+.rp-add{background:#fff;border:1px solid #bfcbbf;border-radius:14px;color:#2d6a2d;font:inherit;font-size:0.8rem;font-weight:700;padding:4px 14px;margin:4px 0 2px 10px;cursor:pointer}
+#rp-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:120;align-items:flex-start;justify-content:flex-start;padding:60px 0 10px}
+.rp-win{background:#fff;border-radius:12px;flex-shrink:0;padding:14px;box-sizing:border-box}
+#rpQuote{background:#f2f4f2;border-left:3px solid #b8c4b8;border-radius:4px;color:#666;font-size:0.8rem;padding:5px 9px;margin:8px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rpTx{width:100%;box-sizing:border-box;height:min(34vh,260px);font:inherit;font-size:16px;line-height:1.6;border:1px solid #ccc;border-radius:8px;padding:8px}
+.rp-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.rp-btns button{font:inherit;font-size:0.9rem;border-radius:8px;padding:7px 20px;border:1px solid #ccc;background:#fff;cursor:pointer}
+.rp-btns button.ok{background:#2d7a2d;border-color:#2d7a2d;color:#fff;font-weight:700}
 .btn-view{border-color:#4a7aaa!important;color:#1a4d9e!important;font-weight:600!important}
 
 .body{display:none;padding:8px 12px 11px;background:#fafaf5;border-top:1px solid #eee}
@@ -187,7 +214,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 <body>
 <div class="top">
   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.61 · 27-01-01</div></div>
+    <div style="flex-shrink:0"><h1 style="line-height:1.05" title="Kang's Life Story">🏌️ Kang's<br><span style="font-size:0.92em">Life Story</span></h1><div id="appVerLabel" style="font-size:0.54rem;color:#9fc;margin-top:1px;white-space:nowrap">V01.03.62 · 27-01-02</div></div>
     <div style="display:flex;gap:4px;flex-shrink:0">
       <button class="tab-btn active" id="tb-list" onclick="swTab('list')" style="background:#2f6fb0;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:inset 0 0 0 2px #fff">목록</button>
       <button class="tab-btn" id="tb-cal" onclick="swTab('cal')" style="background:#2f9e6f;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0.55">달력</button>
@@ -245,6 +272,7 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#ef
 
 <button id="snapBtn" onclick="snapShot()" title="현재 화면 캡처" style="position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:50;background:#1b3a1b;color:#fff;border:none;border-radius:50%;width:50px;height:50px;font-size:1.35rem;box-shadow:0 3px 10px rgba(0,0,0,0.35);cursor:pointer">📸</button>
 
+<div id="rp-ov"><div class="rp-win"><b id="rpHead">💬 답글 달기</b><div id="rpQuote"></div><textarea id="rpTx" placeholder="답글을 적어 주세요"></textarea><div class="rp-btns"><button onclick="rpClose(true)">취소</button><button class="ok" onclick="rpSave()">등록</button></div></div></div>
 <div class="ov" id="ov">
   <div class="modal">
     <h2 id="mtitle">새 기록 추가</h2>
@@ -642,6 +670,7 @@ function autoPullOnReturn(){
   if(Date.now()-_lastPullAt < 30000) return;
   var ov=document.getElementById('ov'); if(ov && ov.classList.contains('open')) return;
   var so=document.getElementById('score-ov'); if(so && so.style.display==='flex') return;   // ⛳ 스코어창 열림 (26-12-22)
+  if(_rp) return;   // 💬 답글 쓰는 중 (27-01-02)
   if(_pushBusy>0 || Date.now()<_quietUntil) return;                                          // 저장 중·사진 고르기·저장 직후 (26-12-22)
   _syncBusy=true; _lastPullAt=Date.now();
   checkVersionThenSync();   // 새 버전 있으면 적용, 없으면 바뀐 글만 받기
@@ -1440,6 +1469,7 @@ function showCpop(ds){
       +(tags?'<div class="cpop-tags">'+tags+'</div>':'')
       +'<div class="'+tc+'">'+hilite(r.title)+'</div>'
       +(r.memo?'<div class="cpop-memo">'+hilite(r.memo)+'</div>':'')
+      +rpHtml(r,-1)
       +'</div>';
   });
   document.getElementById('cpop-bd').innerHTML=b;
@@ -1491,7 +1521,8 @@ function cardHtml(r, i){
   var memberHtml=member1?'<span class="venue" style="background:#e8f0e8;color:#2d6a2d;font-weight:700">'+thBlink(esc(member1))+'</span>':'';
   var memoHtml=r.memo?'<div class="memo">'+thBlink(hilite(r.memo))+'</div>':'';
   // 🔎 검색어가 본문(메모)에 있으면 본문을 펼친 채로 그려서 깜빡이는 단어가 바로 보이게 (26-10-25)
-  var memoHit=!!(r.memo && blinkKws && blinkKws.length && blinkKws.some(function(k){ return k && String(r.memo).toLowerCase().indexOf(String(k).toLowerCase())>=0; }));
+  var _mt=(String(r.memo||'')+' '+rpText(r)).toLowerCase();   // 답글까지 (27-01-02)
+  var memoHit=!!(blinkKws && blinkKws.length && blinkKws.some(function(k){ return k && _mt.indexOf(String(k).toLowerCase())>=0; }));
 
   // 미디어 표시
   var mediaHtml='';
@@ -1524,7 +1555,8 @@ function cardHtml(r, i){
     // 전반·후반 +N 나눠서 (26-10-27 이사님: 「스코어카드 +5,+6」) — 한 반만 쳤으면 그 반만
     var _hv=[_sc.f.done?scRelTxt(_sc.f.rel):'', _sc.b.done?scRelTxt(_sc.b.rel):''].filter(Boolean).join(',');
     scoreBadge='<span class="sc-card-chip" title="스코어카드 있음 — 전반,후반 / 눌러서 보기">Score'+(_hv?' '+_hv:'')+'</span>'+scoreBadge; }
-  var hasBody=r.memo||mediaHtml||scoreHtml;
+  var nRp=rpList(r).length;
+  var hasBody=r.memo||mediaHtml||scoreHtml||nRp;
   return '<div class="'+cardCls+'" id="c'+i+'">'
     +'<div class="row" onclick="tog('+i+')">'
     +'<div class="row-top">'
@@ -1533,6 +1565,7 @@ function cardHtml(r, i){
     +'<span class="date '+dateColor+'">'+dateStr+(daySeq(r)?'<span class="dseq" title="이날 '+daySeq(r)+'번째 기록">'+daySeq(r)+'</span>':'')+'</span>'
     +vtHtml+scoreBadge+venueHtml+memberHtml
     +'<span class="acts" onclick="event.stopPropagation()">'
+    +(nRp?'<button class="rp-chip" title="답글 '+nRp+'개 — 눌러서 보기" onclick="rpGo('+i+')">💬'+nRp+'</button>':'')
     +(hasBody?'<button class="btn-view" id="vb'+i+'" onclick="tog('+i+')">'+(memoHit?'닫기':'보기')+'</button>':'')
     +'<button onclick="ed('+i+')">수정</button>'
     +'</span></div>'
@@ -1577,8 +1610,9 @@ function cardHtml(r, i){
     if(isAI){ titleHtml=titleHtml.replace(/🤖/g, AI_SVG).replace(/📊/g, AI_SVG2); }   // 제목 🤖→신경망, 📊→막대그래프
     return '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:4px"><div class="title" style="'+s+'">'+titleHtml+'</div>'+(thumbs?'<div style="display:flex;gap:3px;flex-shrink:0">'+thumbs+'</div>':'')+'</div>';
   })()
+    +rpListHtml(r,i)
     +'</div>'
-    +'<div class="body" id="b'+i+'"'+(memoHit?' style="display:block"':'')+'>'+(memoHtml)+(scoreHtml)+(mediaHtml)+'</div>'
+    +'<div class="body" id="b'+i+'"'+(memoHit?' style="display:block"':'')+'>'+(nRp?'<button class="rp-jump" onclick="rpGo('+i+')">💬 답글 '+nRp+'개 보기 ↓</button>':'')+(memoHtml)+(scoreHtml)+(mediaHtml)+rpHtml(r,i)+'</div>'
     +'</div>';
 }
 
@@ -1597,7 +1631,7 @@ function render(){
   var matched=[];
   for(var i=0;i<data.length;i++){
     var r=data[i];
-    var text=(r.title+' '+(r.memo||'')+' '+(r.venue||'')+' '+(r.sub||'')).toLowerCase();
+    var text=(r.title+' '+(r.memo||'')+' '+(r.venue||'')+' '+(r.sub||'')+' '+rpText(r)).toLowerCase();
     if(q && text.indexOf(q)<0) continue;
     // vt/중요 필터 (OR 방식)
     var show = false;
@@ -1643,6 +1677,80 @@ function render(){
     : '선택한 구분에 해당하는 기록이 없어요 — 위 「전체」를 눌러 보세요';
   document.getElementById('list').innerHTML=html||'<div style="padding:40px;color:#aaa">'+_empty+'</div>';
   document.getElementById('cnt').textContent=(matched.length<data.length?matched.length+'/'+data.length:''+data.length)+'개';
+}
+
+// ===== 💬 답글 (27-01-02 상무님: 「네이버 답글, 카카오톡 답글처럼」) =====
+// rec.replies = [{id, by:'나'|'AI', text, at, ed(고친 때)}] — 글 안에 같이 저장. 오래된 것부터 아래로.
+function rpList(r){ return (r&&Array.isArray(r.replies))?r.replies:[]; }
+function rpText(r){ return rpList(r).map(function(x){ return x.text||''; }).join(' '); }
+function rpWhen(t){ t=String(t||''); var d=t.slice(0,10); return d?shortY(d)+'('+dow(d)+') '+t.slice(11,16):''; }
+function rpHtml(r,i){   // i<0 = 보기만 (달력·테마)
+  var L=rpList(r), h='';
+  if(!L.length && i<0) return '';
+  h+='<div class="rp-box"'+(i>=0?' id="rp'+i+'"':'')+' onclick="event.stopPropagation()">';
+  if(L.length) h+='<div class="rp-head">💬 답글 '+L.length+'</div>';
+  L.forEach(function(x,k){
+    var ai=x.by==='AI';
+    h+='<div class="rp-item'+(ai?' ai':'')+'"><div class="rp-top"><span class="rp-by">↳ '+(ai?'🧠 AI분석':esc(x.by||'나'))+'</span><span class="rp-at">'+rpWhen(x.at)+(x.ed?' · 고침':'')+'</span>'
+      +(i>=0?'<span class="rp-act"><button onclick="rpOpen('+i+','+k+')">수정</button><button onclick="rpDel('+i+','+k+')">삭제</button></span>':'')
+      +'</div><div class="rp-tx'+(String(x.text||'').indexOf('\n')>0?' multi':'')+'">'+thBlink(hilite(x.text))+'</div></div>';
+  });
+  if(i>=0) h+='<button class="rp-add" onclick="rpOpen('+i+',-1)">💬 답글 달기</button>';
+  return h+'</div>';
+}
+// 목록: 글 제목 밑에 답글 제목(첫 줄) 한 줄씩 (27-01-02 상무님: 「목록에서도 답글 제목이 나오게끔」)
+function rpTitle(x){ return String(x.text||'').trim().split('\n')[0].replace(/\*\*/g,'').replace(/ㅃ([^ㅃ]+?)ㅃ|ㅍ([^ㅍ]+?)ㅍ|ㄴ([^ㄴ]+?)ㄴ/g,'$1$2$3').replace(/^■\s*/,''); }
+function rpListHtml(r,i){
+  return rpList(r).map(function(x,k){
+    return '<div class="rp-line" onclick="event.stopPropagation();rpGo('+i+','+k+')"><span class="rp-arrow">↳</span>'+(x.by==='AI'?'<span class="rp-ai">🧠</span>':'')+'<span class="rp-lt">'+thBlink(esc(rpTitle(x)))+'</span><span class="rp-ld">'+shortY(String(x.at||'').slice(0,10)).slice(3)+'('+dow(String(x.at||'').slice(0,10))+')</span></div>';
+  }).join('');
+}
+function rpGo(i,k){   // 글을 펼치고 답글 자리로
+  var b=document.getElementById('b'+i), vb=document.getElementById('vb'+i), e=document.getElementById('rp'+i); if(!b||!e) return;
+  if(k>=0 && e.querySelectorAll('.rp-item')[k]) e=e.querySelectorAll('.rp-item')[k];
+  b.style.display='block'; if(vb) vb.textContent='닫기';
+  var bar=document.querySelector('.vt-filter'), top=document.querySelector('.top');
+  var off=(top?top.getBoundingClientRect().height:0)+(bar?bar.getBoundingClientRect().height:0)+8;
+  window.scrollTo({top:Math.max(0,e.getBoundingClientRect().top+window.pageYOffset-off)});
+}
+var _rp=null;   // 쓰는 중인 답글 {id 글, rid 답글} — 번호(i)는 받기 중에 바뀔 수 있어 id 로 기억
+function rpIdx(id){ for(var i=0;i<data.length;i++) if(data[i]&&data[i].id===id) return i; return -1; }
+function rpOpen(i,k){
+  var r=data[i]; if(!r) return; var x=k>=0?rpList(r)[k]:null;
+  _rp={id:r.id, rid:x?x.id:'', was:x?x.text:''};
+  document.getElementById('rpQuote').textContent='↳ '+shortY(r.date)+'('+dow(r.date)+') '+String(r.title||'').split('\n')[0];
+  document.getElementById('rpHead').textContent=x?'💬 답글 수정':'💬 답글 달기';
+  var t=document.getElementById('rpTx'); t.value=x?x.text:'';
+  var w=document.documentElement.clientWidth, ww=Math.min(560,w-20), win=document.querySelector('.rp-win');   // 폰은 머리줄이 화면보다 넓어 fixed 폭도 넓어짐 → 보이는 폭에 맞춤
+  win.style.width=ww+'px'; win.style.marginLeft=Math.round((w-ww)/2)+'px';
+  document.getElementById('rp-ov').style.display='flex'; t.focus();
+}
+function rpClose(ask){
+  var t=document.getElementById('rpTx').value;
+  if(ask && _rp && t.trim() && t!==_rp.was && !confirm('쓰던 답글을 버릴까요?')) return;
+  _rp=null; document.getElementById('rp-ov').style.display='none';
+}
+function rpPut(i,list){   // 바뀐 답글 저장 + 그 글만 다시 그리기 (펼친 채로)
+  var old=data[i], rec=Object.assign({},old,{updatedAt:nowKST()});
+  if(list.length) rec.replies=list; else delete rec.replies;
+  if(!sizeOkToSave(rec)) return false;
+  data[i]=rec; pushRecord(rec);
+  var c=document.getElementById('c'+i);
+  if(c){ c.outerHTML=cardHtml(rec,i); var b=document.getElementById('b'+i), vb=document.getElementById('vb'+i); if(b) b.style.display='block'; if(vb) vb.textContent='닫기'; }
+  return true;
+}
+function rpSave(){
+  if(!_rp) return; var t=document.getElementById('rpTx').value.trim(); if(!t){ alert('답글 내용을 적어 주세요'); return; }
+  var i=rpIdx(_rp.id); if(i<0){ alert('이 글을 찾을 수 없어요 (다른 기기에서 지웠을 수 있어요)'); return; }
+  var L=rpList(data[i]).slice(), k=-1; L.forEach(function(x,n){ if(_rp.rid && x.id===_rp.rid) k=n; });
+  if(k>=0) L[k]=Object.assign({},L[k],{text:t, ed:nowKST()});
+  else L.push({id:'rp_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), by:'나', text:t, at:nowKST()});
+  if(rpPut(i,L)) rpClose(false);
+}
+function rpDel(i,k){
+  var r=data[i], x=rpList(r)[k]; if(!x) return;
+  if(!confirm('이 답글을 삭제할까요?\n\n'+String(x.text||'').slice(0,60))) return;
+  rpPut(i, rpList(r).filter(function(y,n){ return n!==k; }));
 }
 
 function tog(i){
@@ -2095,6 +2203,7 @@ function saveMod(){
   if(!sizeOkToSave(rec)) return;   // 용량 초과 → 취소하면 편집창 그대로
   if(editIdx>=0){
     var existing = data[editIdx];
+    if(existing.replies && existing.replies.length) rec.replies=existing.replies;   // 💬 답글은 수정해도 그대로 (27-01-02)
     rec.id = existing.id || (date+'_'+(_tb||'').substring(0,10).replace(/\s/g,'_')+'_'+Math.random().toString(36).substr(2,4));
     rec.createdAt = existing.createdAt || existing.updatedAt || now;  // 최초 등록 시각 영구 보존
     data[editIdx]=rec;
@@ -3457,7 +3566,7 @@ function themeMatch(){
     if(to && (r.date||'')>to) return false;
     if(!thCatPass(r)) return false;
     if(lowGroups.length){
-      var text=((r.title||'')+' '+(r.memo||'')+' '+(r.venue||'')+' '+(r.members||'')).toLowerCase();
+      var text=((r.title||'')+' '+(r.memo||'')+' '+(r.venue||'')+' '+(r.members||'')+' '+rpText(r)).toLowerCase();
       var ok=lowGroups.some(function(g){ return g.every(function(t){ return text.indexOf(t)>=0; }); });
       if(!ok) return false;
     }
@@ -3478,6 +3587,7 @@ function themeItemHtml(r,idx){
   var id='thb'+idx;
   var body='';
   if(r.memo) body+='<div style="line-height:1.7;color:#333;white-space:pre-wrap;font-size:0.9rem;margin-top:4px">'+thBlink(hilite(r.memo))+'</div>';
+  body+=rpHtml(r,-1);
   if(r.media && r.media.length){
     body+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">';
     r.media.forEach(function(m){
